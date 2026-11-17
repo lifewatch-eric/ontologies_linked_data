@@ -436,15 +436,72 @@ class TestFederationMetadataSync < FederationIntegrationTest
   end
 
   def test_private_source_cannot_create_globally_readable_reference_records
+    assert sync.success?
+    stamp = fresh.metadataSyncedAt
     @ontology.viewingRestriction = 'private'
     @ontology.save
     @client.visibility = 'private'
     email = SecureRandom.hex(6) + '@example.org'
+    @data['description'] = 'Must not publish with a private contact'
     @data['contact'] = [{'name' => 'Private source contact', 'email' => email}]
     result = sync
     refute result.success?
     assert_equal :source_visibility_conflict, result.error_code
     assert_nil LinkedData::Models::Contact.where(email: email).first
     assert_equal [@contact.id], fresh.contact.map(&:id)
+    assert_equal 'Local description', fresh.description
+    assert_equal stamp, fresh.metadataSyncedAt
+    assert_equal 'private', fresh.ontology.bring(:viewingRestriction).viewingRestriction
+    assert_empty @queued
+  end
+
+  def test_private_source_cannot_create_agents_or_nested_references
+    assert sync.success?
+    stamp = fresh.metadataSyncedAt
+    @ontology.viewingRestriction = 'private'
+    @ontology.save
+    @client.visibility = 'private'
+    name = 'Private agent ' + SecureRandom.hex(6)
+    affiliation = 'Private affiliation ' + SecureRandom.hex(6)
+    @data['hasCreator'] = [{'@id' => 'https://canonical.example.org/agents/' + SecureRandom.hex(6),
+      'name' => name, 'agentType' => 'person',
+      'affiliations' => [{'@id' => 'https://canonical.example.org/agents/' + SecureRandom.hex(6),
+        'name' => affiliation, 'agentType' => 'organization'}]}]
+    @data['description'] = 'Must not publish with a private agent'
+    result = sync
+    refute result.success?
+    assert_equal :source_visibility_conflict, result.error_code
+    assert_nil LinkedData::Models::Agent.where(name: name).first
+    assert_nil LinkedData::Models::Agent.where(name: affiliation).first
+    assert_empty fresh.hasCreator
+    assert_equal 'Local description', fresh.description
+    assert_equal stamp, fresh.metadataSyncedAt
+    assert_equal 'private', fresh.ontology.bring(:viewingRestriction).viewingRestriction
+    assert_empty @queued
+  end
+
+  def test_private_source_can_reuse_unchanged_agent_but_cannot_update_it
+    @data['hasCreator'] = [{'@id' => 'https://canonical.example.org/agents/' + SecureRandom.hex(6),
+      'name' => 'Existing public reference', 'agentType' => 'person'}]
+    assert sync.success?
+    id = fresh.hasCreator.first.id
+    @created << LinkedData::Models::Agent.find(id).first
+    @ontology.viewingRestriction = 'private'
+    @ontology.save
+    @client.visibility = 'private'
+    @data['description'] = 'Allowed private root metadata'
+    assert sync.success?
+    stamp = fresh.metadataSyncedAt
+    @data['description'] = 'Must not publish with a changed private agent'
+    @data['hasCreator'].first['name'] = 'Must remain private'
+    result = sync
+    refute result.success?
+    assert_equal :source_visibility_conflict, result.error_code
+    assert_equal 'Existing public reference', LinkedData::Models::Agent.find(id).include(:name).first.name
+    assert_equal [id], fresh.hasCreator.map(&:id)
+    assert_equal 'Allowed private root metadata', fresh.description
+    assert_equal stamp, fresh.metadataSyncedAt
+    assert_equal 'private', fresh.ontology.bring(:viewingRestriction).viewingRestriction
+    assert_empty @queued
   end
 end
