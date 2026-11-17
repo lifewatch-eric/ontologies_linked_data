@@ -68,6 +68,10 @@ class TestFederationMetadataSync < FederationIntegrationTest
     assert result.success?, result.error_code.to_s
     assert_equal ['description'], result.changed_fields.map(&:to_s)
     assert_equal 'Canonical description', fresh.description
+    document = LinkedData::Models::OntologySubmission.search("resource_id:\"#{@submission.id}\"")['response']['docs'].first
+    assert_equal 'Canonical description', document['description_text']
+    assert_equal @ontology.acronym, document['ontology_acronym_text']
+    assert_equal 'public', document['ontology_viewingRestriction_t']
     assert_equal 3, fresh.submissionId
     assert_equal @source.submission_url(3), fresh.metadataSyncSource.to_s
     refute_nil fresh.metadataSyncedAt

@@ -346,6 +346,7 @@ module LinkedData
             operations.each do |operation|
               item = operation[:record]
               item.modified_attributes.clear
+              item.ontology.bring_remaining if item.is_a?(LinkedData::Models::OntologySubmission)
               item.index
               if LinkedData.settings.enable_http_cache
                 item.cache_invalidate
