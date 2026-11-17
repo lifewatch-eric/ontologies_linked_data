@@ -9,10 +9,13 @@ module LinkedData
       private
 
       def extract_metadata(logger, user_params, heavy_extraction: true)
-        version_info = extract_version
-        ontology_iri = extract_ontology_iri
-        @submission.version = version_info if version_info
-        @submission.uri = ontology_iri if ontology_iri
+        @canonical_metadata = Federation::Context.new(@submission).managed?
+        unless @canonical_metadata
+          version_info = extract_version
+          ontology_iri = extract_ontology_iri
+          @submission.version = version_info if version_info
+          @submission.uri = ontology_iri if ontology_iri
+        end
         @submission.save
 
         if heavy_extraction
@@ -65,6 +68,7 @@ module LinkedData
 
         # go through all OntologySubmission attributes. Returns symbols
         LinkedData::Models::OntologySubmission.attributes(:all).each do |attr|
+          next if @canonical_metadata && Federation::FieldPolicy.managed?(attr)
           # for attribute with the :extractedMetadata setting on, and that have not been defined by the user
           attr_settings = LinkedData::Models::OntologySubmission.attribute_settings(attr)
 

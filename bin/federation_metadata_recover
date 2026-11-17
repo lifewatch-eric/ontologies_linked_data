@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+require 'optparse'
+
+options = {}
+parser = OptionParser.new do |opts|
+  opts.banner = 'Usage: bundle exec ruby bin/federation_metadata_recover --config BOOTSTRAP.rb --user ADMIN [--token UUID --confirm-writers-stopped]'
+  opts.on('--config PATH', 'Trusted bootstrap configuring the private backend and Redis') { |value| options[:config] = value }
+  opts.on('--user NAME', 'Existing local administrator username') { |value| options[:user] = value }
+  opts.on('--token UUID', 'Exact reservation token to recover; omit for read-only status') { |value| options[:token] = value }
+  opts.on('--confirm-writers-stopped', 'Confirm API/Cron writers and other recovery processes are stopped') { options[:stopped] = true }
+end
+
+begin
+  parser.parse!
+  raise ArgumentError unless options[:config] && options[:user] && ARGV.empty?
+  require 'ontologies_linked_data'
+  require File.expand_path(options[:config])
+  actor = LinkedData::Models::User.find(options[:user]).first
+  raise ArgumentError unless actor&.admin?
+  federation = LinkedData::Services::Federation
+  if options[:token]
+    federation::RecoveryJournal.recover(token: options[:token], actor: actor, worker_stopped: options[:stopped])
+    puts 'Metadata recovery completed. Inspect the processing queue before retrying synchronization; dispatch may already have occurred.'
+  else
+    reservation = federation::WriteReservation.new
+    state = reservation.state
+    if state.owner
+      journal = reservation.journal(state.owner)
+      puts JSON.generate(token: state.owner, target: journal && journal['target'], published: !state.published.nil?, recoverable: !journal.nil?)
+    else
+      puts 'No metadata write reservation is active.'
+    end
+  end
+rescue OptionParser::ParseError, ArgumentError
+  warn parser
+  warn 'A configured private backend, administrator and stopped-writer confirmation are required for recovery.'
+  exit 1
+rescue StandardError, LoadError, SyntaxError
+  warn 'Recovery could not complete. Keep federation writers stopped and inspect the retained reservation; no automatic unlock was performed.'
+  exit 1
+end
