@@ -74,6 +74,20 @@ class TestFederationMetadataSync < FederationIntegrationTest
     assert_empty @queued
   end
 
+  def test_source_timezone_offsets_use_the_store_utc_representation
+    @data['released'] = '2024-01-01T02:00:00+02:00'
+    @data['description'] = 'Canonical offset description'
+    result = sync
+    assert result.success?, result.error_code.to_s
+    assert_equal ['description'], result.changed_fields.map(&:to_s)
+    @data['released'] = '2025-01-01T02:00:00+02:00'
+    result = sync
+    assert result.success?, result.error_code.to_s
+    assert_equal ['released'], result.changed_fields.map(&:to_s)
+    assert_equal '2025-01-01T00:00:00+00:00', fresh.released.to_s
+    assert_empty @queued
+  end
+
   def test_changed_processing_setting_queues_once_and_no_change_does_not
     @data['prefLabelProperty'] = 'https://example.org/preferredLabel'
     result = sync

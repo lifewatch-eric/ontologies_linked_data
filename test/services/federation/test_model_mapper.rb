@@ -16,6 +16,7 @@ class TestFederationModelMapper < FederationUnitTest
     assert_instance_of RDF::URI, @mapper.call(:URI, 'https://example.org/ontology')
     assert_equal 'https://example.org/ontology', @mapper.call(:URI, 'https://example.org/ontology').to_s
     assert_instance_of DateTime, @mapper.call(:released, '2024-01-01T00:00:00Z')
+    assert_equal '2024-01-01T00:00:00+00:00', @mapper.call(:released, '2024-01-01T02:00:00+02:00').to_s
   end
 
   def test_list_iris_keep_their_original_hosts

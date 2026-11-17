@@ -200,7 +200,7 @@ module LinkedData
             raise ArgumentError, 'Invalid metadata IRI' unless uri.valid? && uri.absolute?
             uri
           elsif rules.include?(:date_time)
-            DateTime.iso8601(value.to_s)
+            DateTime.iso8601(value.to_s).new_offset(0)
           elsif rules.include?(:boolean)
             raise ArgumentError, 'Expected boolean metadata' unless value == true || value == false
             value
