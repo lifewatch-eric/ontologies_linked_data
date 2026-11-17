@@ -9,12 +9,13 @@ require_relative 'remote_client'
 require_relative 'redis_lock'
 require_relative 'write_reservation'
 require_relative 'recovery_journal'
+require_relative 'correspondence'
 
 module LinkedData
   module Services
     module Federation
       class MetadataSync
-        PROVENANCE_FIELDS = %i[metadataSyncedAt metadataSyncSource metadataSyncError metadataSyncRevision].freeze
+        PROVENANCE_FIELDS = %i[metadataSyncedAt metadataSyncSource metadataSyncError metadataSyncRevision metadataSyncApprovedSource].freeze
         class Failure < StandardError
           attr_reader :error_code
           def initialize(code)
@@ -36,15 +37,60 @@ module LinkedData
           @portals = portals
         end
 
-        def call(submission:, actor:, correspondence: :unverified)
+        def preview(submission:, actor:)
+          target = fresh(submission)
+          target.send(:write_permission_check, user: actor)
+          raise Failure.new(:sync_in_progress) if reservation.state.owner
+          raise Failure.new(:submission_correspondence_required) unless Correspondence.expected_uri(target, @source)
+          candidate = prepare(submission: target, actor: actor, correspondence: :same_id)
+          target.ontology.bring(:acronym) if target.ontology.bring?(:acronym)
+          {state: :review, error_code: nil, review_token: review_store.issue(target, actor),
+            local: {acronym: target.ontology.acronym, submission_id: target.submissionId,
+              version: candidate.before[:version], released: candidate.before[:released]},
+            source: {portal: @source.portal, acronym: @source.acronym, submission_id: target.submissionId,
+              ui_url: @source.ui_url, submission_url: @source.submission_url(target.submissionId),
+              version: candidate.snapshot.values[:version], released: candidate.snapshot.values[:released]}}
+        rescue Failure, RemoteClient::Failure => error
+          {state: :warning, error_code: error.error_code}
+        ensure
+          candidate.mapper.rollback! if candidate
+        end
+
+        def confirm(submission:, actor:, review_token:)
+          @actor, @attempt = actor, nil
+          target = fresh(submission)
+          target.send(:write_permission_check, user: actor)
+          @lock.synchronize('federation:metadata-sync:write') do
+            raise Failure.new(:sync_in_progress) if reservation.state.owner
+            raise Failure.new(:review_expired) unless review_store.consume(target, actor, review_token)
+            revision = target.metadataSyncRevision
+            target.metadataSyncApprovedSource = RDF::URI.new(Correspondence.expected_uri(target, @source))
+            target.metadataSyncRevision = SecureRandom.uuid
+            target.metadataSyncError = nil
+            pointer = Struct.new(:pointer, :source_private).new(target.pullLocation.to_s, false)
+            persist(target, expected_revision: revision, candidate: pointer)
+            result(target).tap { |value| value.state = :confirmed }
+          end
+        rescue RedisLock::Busy
+          result(target, error: :sync_in_progress)
+        rescue Failure => error
+          result(target, error: error.error_code)
+        rescue ArgumentError
+          result(target, error: :review_expired)
+        rescue StandardError
+          result(target || submission, error: :sync_unavailable)
+        end
+
+        def call(submission:, actor:, correspondence: nil)
           @actor, @attempt = actor, nil
           target = fresh(submission)
           target.send(:write_permission_check, user: actor)
           return result(target, error: @source.error_code || :source_unavailable) unless @source.consumer?
           return result(target, error: :sync_in_progress) if reservation.state.owner
-          if correspondence != :same_id || (@source.submission_id && @source.submission_id != target.submissionId)
+          unless Correspondence.approved?(target, @source) && correspondence != :unverified
             return fail_result(target, :submission_correspondence_required)
           end
+          correspondence = :same_id
           # Shared references require one writer; the RDF reservation survives an expired Redis lease.
           @lock.synchronize('federation:metadata-sync:write') do |lease|
             candidate, phase, reprocess = nil, :preparing, false
@@ -183,6 +229,11 @@ module LinkedData
 
         def reservation
           @write_reservation ||= WriteReservation.new
+        end
+
+        def review_store
+          settings = LinkedData.settings
+          Correspondence.new(@source, Redis.new(host: settings.goo_redis_host, port: settings.goo_redis_port))
         end
 
         def recover(target, candidate, phase, code)

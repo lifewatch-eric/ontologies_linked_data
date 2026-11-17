@@ -36,6 +36,8 @@ class TestFederationMetadataSync < FederationIntegrationTest
     @submission.save
     @created << @submission
     @submission.bring_remaining
+    @submission.metadataSyncApprovedSource = RDF::URI.new(@source.submission_url(3))
+    @submission.save
     @data = JSON.parse(LinkedData::Serializers::JSON.serialize(@submission,
       only: Federation::FieldPolicy::SYNC_FIELDS + [:submissionId, :pullLocation],
       params: {'display_links' => 'false', 'display_context' => 'false'}))
@@ -117,6 +119,8 @@ class TestFederationMetadataSync < FederationIntegrationTest
   end
 
   def test_unverified_legacy_correspondence_remains_an_open_gate
+    @submission.metadataSyncApprovedSource = nil
+    @submission.save
     result = service.call(submission: @submission, actor: @owner)
     refute result.success?
     assert_equal :submission_correspondence_required, result.error_code

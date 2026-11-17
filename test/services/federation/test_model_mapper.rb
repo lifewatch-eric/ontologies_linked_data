@@ -57,10 +57,12 @@ class TestFederationModelMapper < FederationUnitTest
   end
 
   def test_internal_revision_is_not_serialized
-    record = LinkedData::Models::OntologySubmission.new(metadataSyncRevision: 'internal-revision')
+    record = LinkedData::Models::OntologySubmission.new(metadataSyncRevision: 'internal-revision',
+      metadataSyncApprovedSource: RDF::URI.new('https://canonical.example.org/ontologies/A/submissions/3'))
     record.id = RDF::URI.new('http://local.example.org/ontologies/A/submissions/3')
-    json = JSON.parse(LinkedData::Serializers::JSON.serialize(record, only: [:metadataSyncRevision],
+    json = JSON.parse(LinkedData::Serializers::JSON.serialize(record, only: [:metadataSyncRevision, :metadataSyncApprovedSource],
       params: {'display_links' => 'false', 'display_context' => 'false'}))
     refute json.key?('metadataSyncRevision')
+    refute json.key?('metadataSyncApprovedSource')
   end
 end

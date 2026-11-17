@@ -83,6 +83,7 @@ module LinkedData
       attribute :metadataSyncSource, type: :uri
       attribute :metadataSyncError
       attribute :metadataSyncRevision
+      attribute :metadataSyncApprovedSource, type: :uri
 
       # Person and organizations metadata
       attribute :contact, type: %i[contact list], enforce: [:existence]
@@ -205,13 +206,15 @@ module LinkedData
 
       serialize_default :contact, :ontology, :hasOntologyLanguage, :released, :creationDate, :homepage,
                         :publication, :documentation, :version, :description, :status, :submissionId
-      serialize_never :metadataSyncRevision
+      serialize_never :metadataSyncRevision, :metadataSyncApprovedSource
 
       def to_flex_hash(options = {}, &block)
         # Explicit display requests otherwise re-add excluded attributes through method inference.
         hash = super(options, &block)
         hash.delete(:metadataSyncRevision)
         hash.delete('metadataSyncRevision')
+        hash.delete(:metadataSyncApprovedSource)
+        hash.delete('metadataSyncApprovedSource')
         hash
       end
 

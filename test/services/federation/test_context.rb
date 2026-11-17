@@ -4,7 +4,7 @@ require_relative '../../../lib/ontologies_linked_data/services/federation/contex
 
 class TestFederationContext < FederationUnitTest
   Federation = LinkedData::Services::Federation
-  Record = Struct.new(:pullLocation, :submissionId, :ontology, :metadataSyncedAt, :metadataSyncSource, :metadataSyncError)
+  Record = Struct.new(:pullLocation, :submissionId, :ontology, :metadataSyncedAt, :metadataSyncSource, :metadataSyncError, :metadataSyncApprovedSource)
 
   def setup
     @portal = {name: 'Canonical', ui: 'https://canonical.example.org', api: 'https://api.example.org', apikey: 'private-key'}
@@ -41,9 +41,14 @@ class TestFederationContext < FederationUnitTest
     assert_empty context.status[:managed_fields]
   end
 
-  def test_previous_success_is_bound_to_same_canonical_numbered_resource
+  def test_approval_is_independent_of_success_and_bound_to_numbered_resource
     @record.metadataSyncedAt = '2024-01-01T00:00:00Z'
     @record.metadataSyncSource = 'https://api.example.org/ontologies/A/submissions/3'
+    assert_equal :unverified, context.correspondence
+    @record.metadataSyncApprovedSource = @record.metadataSyncSource
+    @record.metadataSyncedAt = nil
+    assert_equal :same_id, context.correspondence
+    @portal[:apikey] = 'rotated-fixture-key'
     assert_equal :same_id, context.correspondence
     @record.submissionId = 4
     assert_equal :unverified, context.correspondence
@@ -61,6 +66,7 @@ class TestFederationContext < FederationUnitTest
   def test_untrusted_stored_error_is_not_exposed
     @record.metadataSyncedAt = '2024-01-01T00:00:00Z'
     @record.metadataSyncSource = 'https://api.example.org/ontologies/A/submissions/3'
+    @record.metadataSyncApprovedSource = @record.metadataSyncSource
     @record.metadataSyncError = 'private remote body'
     assert_equal :sync_failed, context.status[:error_code]
     refute_match(/private remote body/, JSON.generate(context.status))

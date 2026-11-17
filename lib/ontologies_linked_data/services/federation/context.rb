@@ -12,7 +12,7 @@ module LinkedData
           ambiguous_source_resource source_visibility_conflict source_redirect_refused source_unauthorized
           source_submission_missing source_unavailable source_response_too_large processing_queue_unavailable
           sync_in_progress sync_lock_lost source_changed local_metadata_changed persistence_recovery_required
-          reference_cleanup_required sync_unavailable sync_failed local_submission_missing source_not_canonical
+          reference_cleanup_required sync_unavailable sync_failed local_submission_missing source_not_canonical review_expired
         ].freeze
         attr_reader :source
 
@@ -34,12 +34,11 @@ module LinkedData
         alias to_s inspect
 
         def managed?
-          @source.managed? || !@submission.metadataSyncSource.to_s.empty?
+          @source.managed? || !@submission.metadataSyncSource.to_s.empty? || !@submission.metadataSyncApprovedSource.to_s.empty?
         end
 
         def correspondence
-          return :unverified unless @source.consumer? && @submission.metadataSyncedAt
-          @submission.metadataSyncSource.to_s == @source.submission_url(@submission.submissionId) ? :same_id : :unverified
+          Correspondence.approved?(@submission, @source) ? :same_id : :unverified
         end
 
         def status
@@ -61,16 +60,32 @@ module LinkedData
             end
           end
           {
-            state: code ? :warning : (@source.consumer? ? :synced : @source.state),
+            state: code ? :warning : (@source.consumer? ? (@submission.metadataSyncedAt ? :synced : :ready) : @source.state),
             source: @source.consumer? ? {portal: @source.portal, acronym: @source.acronym,
               submission_id: @submission.submissionId, ui_url: @source.ui_url} : nil,
             managed_fields: managed? ? FieldPolicy::SYNC_FIELDS : [],
             last_synced_at: @submission.metadataSyncedAt,
+            correspondence_confirmed: correspondence == :same_id,
             error_code: code
           }
         end
 
-        def run(actor:, queue: nil)
+        def preview(actor:)
+          service.preview(submission: @submission, actor: actor)
+        rescue StandardError
+          {state: :warning, error_code: :sync_unavailable}
+        end
+
+        def run(actor:, queue: nil, review_token: nil)
+          job = service(queue: queue)
+          if review_token
+            confirmation = job.confirm(submission: @submission, actor: actor, review_token: review_token)
+            return confirmation if confirmation.error_code
+          end
+          job.call(submission: @submission, actor: actor)
+        end
+
+        def service(queue: nil)
           client = RemoteClient.new(source: @source, api_key: @credential)
           settings = LinkedData.settings
           redis = Redis.new(host: settings.goo_redis_host, port: settings.goo_redis_port)
@@ -78,8 +93,8 @@ module LinkedData
             ui: own_origins.drop(1).find { |origin| origin.to_s.start_with?('https://') }}
           MetadataSync.new(source: @source, client: client, lock: RedisLock.new(redis: redis), queue: queue,
             portals: @portals + [local])
-            .call(submission: @submission, actor: actor, correspondence: correspondence)
         end
+        private :service
 
         def self.normalize_portals(value)
           entries = case value
