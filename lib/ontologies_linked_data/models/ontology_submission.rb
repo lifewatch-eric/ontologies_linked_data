@@ -78,6 +78,13 @@ module LinkedData
       attribute :creationDate, namespace: :omv, type: :date_time, default: ->(x) { DateTime.now }
       attribute :modificationDate, namespace: :omv, type: :date_time
 
+      # Local synchronization provenance, never copied from the canonical portal.
+      attribute :metadataSyncedAt, type: :date_time
+      attribute :metadataSyncSource, type: :uri
+      attribute :metadataSyncError
+      attribute :metadataSyncRevision
+      attribute :metadataSyncApprovedSource, type: :uri
+
       # Person and organizations metadata
       attribute :contact, type: %i[contact list], enforce: [:existence]
       attribute :hasCreator, namespace: :omv, type: %i[list Agent]
@@ -197,6 +204,17 @@ module LinkedData
 
       serialize_default :contact, :ontology, :hasOntologyLanguage, :released, :creationDate, :homepage,
                         :publication, :documentation, :version, :description, :status, :submissionId
+      serialize_never :metadataSyncRevision, :metadataSyncApprovedSource
+
+      def to_flex_hash(options = {}, &block)
+        # Explicit display requests otherwise re-add excluded attributes through method inference.
+        hash = super(options, &block)
+        hash.delete(:metadataSyncRevision)
+        hash.delete('metadataSyncRevision')
+        hash.delete(:metadataSyncApprovedSource)
+        hash.delete('metadataSyncApprovedSource')
+        hash
+      end
 
       # Links
       links_load :submissionId, ontology: [:acronym]
@@ -214,6 +232,32 @@ module LinkedData
       access_control_load ontology: %i[administeredBy acl viewingRestriction]
 
       enable_indexing(:ontology_metadata)
+
+      def index_doc(_to_set = nil)
+        to_hash.select { |field, _| self.class.indexable?(field) && !field.to_s.start_with?('metadataSync') }.to_h do |field, value|
+          # Language maps must become text values, never Solr field/value pairs.
+          value = value.values.flatten.join(' ') if value.is_a?(Hash)
+          values = Array(value).map do |item|
+            if item.is_a?(Goo::Base::Resource)
+              begin
+                item.embedded_doc
+              rescue StandardError
+                item.id.to_s
+              end
+            elsif item.is_a?(RDF::URI)
+              item.to_s
+            else
+              item.respond_to?(:object) ? item.object : item
+            end
+          end
+          result = if value.is_a?(Array) && !self.class.list?(field) && values.all? { |item| item.is_a?(String) }
+                     values.join(' ')
+                   else
+                     value.is_a?(Array) ? values : values.first
+                   end
+          [field, result]
+        end
+      end
 
       def initialize(*args)
         super(*args)
