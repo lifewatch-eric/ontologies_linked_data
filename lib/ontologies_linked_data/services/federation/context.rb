@@ -128,16 +128,22 @@ module LinkedData
           loop do
             scanner.skip(/\s*/)
             break if scanner.scan(/\}/)
-            key = if scanner.scan(/:([A-Za-z_]\w*)/)
+            # Ruby 3.4 inspects symbol keys as {name: "x"} / {"light-color": "x"}; older Rubies as {:name=>"x"}.
+            separated = false
+            key = if scanner.scan(/([A-Za-z_]\w*):(?!:)/)
+                    separated = true
+                    scanner[1]
+                  elsif scanner.scan(/:([A-Za-z_]\w*)/)
                     scanner[1]
                   else
                     scanner.scan(/:/)
                     token = scanner.scan(/"(?:\\.|[^"\\])*"/)
                     return nil unless token
+                    separated = !scanner.scan(/:(?!:)/).nil?
                     JSON.parse(token)
                   end
             scanner.skip(/\s*/)
-            return nil unless scanner.scan(/=>/)
+            return nil unless separated || scanner.scan(/=>/)
             scanner.skip(/\s*/)
             token = scanner.scan(/"(?:\\.|[^"\\])*"/)
             value = if token
