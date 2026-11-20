@@ -55,7 +55,10 @@ class TestFederationContext < FederationUnitTest
   end
 
   def test_parses_json_and_existing_ruby_hash_literal_without_evaluation
-    [JSON.generate(@portal), @portal.inspect].each do |serialized|
+    ruby31 = '{:name=>"Canonical", :ui=>"https://canonical.example.org", :api=>"https://api.example.org", :apikey=>"private-key"}'
+    ruby34 = '{name: "Canonical", ui: "https://canonical.example.org", api: "https://api.example.org", apikey: "private-key"}'
+    ruby34_strings = '{"name" => "Canonical", "ui" => "https://canonical.example.org", "api" => "https://api.example.org", "apikey" => "private-key"}'
+    [JSON.generate(@portal), @portal.inspect, ruby31, ruby34, ruby34_strings].each do |serialized|
       value = context([serialized])
       assert value.managed?
       assert_equal 'A', value.source.acronym
