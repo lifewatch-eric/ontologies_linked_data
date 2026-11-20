@@ -80,8 +80,10 @@ module LinkedData
         end
         private_class_method :parse
 
+        # Pointers only identify a portal; requests always use the configured HTTPS base.
+        # So an http:// pointer on a default port matches its https:// portal.
         def self.origin(uri)
-          [uri.scheme, uri.host.downcase, uri.port]
+          [uri.host.downcase, uri.port == uri.default_port ? :default : uri.port]
         end
         private_class_method :origin
 

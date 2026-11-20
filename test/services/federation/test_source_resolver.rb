@@ -31,6 +31,15 @@ class TestFederationSourceResolver < FederationUnitTest
     assert_equal 'STY', source.acronym
   end
 
+  def test_http_pointer_matches_https_portal_but_requests_stay_https
+    source = resolve('http://portal.example.org/ontologies/A/download')
+    assert source.consumer?
+    assert_equal 'https://api.example.org/ontologies/A/submissions/3', source.submission_url(3)
+    assert_equal 'https://portal.example.org/ontologies/A', source.ui_url
+    assert_equal :local, resolve('http://local.example.org/ontologies/A/download').state
+    refute resolve('http://portal.example.org:8080/ontologies/A/download').consumer?
+  end
+
   def test_self_reference_is_local
     assert_equal :local, resolve('https://local.example.org/ontologies/A/download').state
   end
