@@ -4,6 +4,17 @@ require 'digest'
 module LinkedData
   module Services
     module Federation
+      # sparql-client's Redis query cache only accepts single-graph update objects, so raw
+      # multi-graph updates bypass it and then invalidate every graph they name.
+      def self.sparql_update(query)
+        client = Goo.sparql_update_client
+        update = query.dup
+        update.define_singleton_method(:options) { {bypass_cache: true} }
+        client.update(update)
+        cache = client.respond_to?(:cache) ? client.cache : nil
+        query.scan(/GRAPH <([^>]+)>/).flatten.uniq.each { |graph| cache.invalidate(graph) } if cache&.redis_cache
+      end
+
       class WriteReservation
         class Unavailable < StandardError; end
         State = Struct.new(:epoch, :owner, :published, keyword_init: true)
@@ -44,7 +55,7 @@ module LinkedData
           insert = "GRAPH #{@graph} { #{@subject} #{@predicates[:epoch]} #{literal(token)} . " \
             "#{@subject} #{@predicates[:owner]} #{literal(token)} }"
           insert += " GRAPH #{@journal_graph} { #{journal_subject(token)} #{@journal_predicate} #{literal(JSON.generate(journal))} }" if journal
-          Goo.sparql_update_client.update("DELETE { #{delete} } INSERT { #{insert} } WHERE { " \
+          Federation.sparql_update("DELETE { #{delete} } INSERT { #{insert} } WHERE { " \
             "VALUES ?entry { #{@subject} } FILTER (#{condition}) " \
             "FILTER NOT EXISTS { GRAPH #{@graph} { #{@subject} #{@predicates[:owner]} ?pending } } }")
           state.owner == token
@@ -76,7 +87,7 @@ module LinkedData
         end
 
         def release(token)
-          Goo.sparql_update_client.update("DELETE { #{completion(token)} } WHERE { " \
+          Federation.sparql_update("DELETE { #{completion(token)} } WHERE { " \
             "VALUES ?entry { #{@subject} } #{guard(token)} }")
           state.owner != token
         end

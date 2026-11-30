@@ -184,6 +184,25 @@ class TestFederationMetadataSync
     assert_empty @queued
   end
 
+  # DEV 2026-11-30: deployed portals enable sparql-client's Redis query cache, whose update
+  # requires a single-graph query object and raised NoMethodError on the raw federation updates.
+  def test_first_sync_with_the_query_cache_enabled
+    clients = [Goo.sparql_update_client, Goo.sparql_query_client].uniq
+    previous = clients.map { |client| client.cache.redis_cache }
+    clients.each { |client| client.cache.redis_cache = @redis }
+    http_cache = LinkedData.settings.enable_http_cache
+    LinkedData.settings.enable_http_cache = true # also on in deployed portals
+    unapprove
+    assert_nil confirm(preview.fetch(:review_token)).error_code
+    @data['description'] = 'Cached canonical description'
+    result = service.call(submission: @submission, actor: @owner)
+    assert result.success?, result.error_code.to_s
+    assert_equal 'Cached canonical description', fresh.description
+  ensure
+    clients&.zip(previous || [])&.each { |client, cache| client.cache.redis_cache = cache }
+    LinkedData.settings.enable_http_cache = http_cache unless http_cache.nil?
+  end
+
   # DEV 2026-11-30: BCO/1 holds a legacy plain-literal URI next to its RDF::URI value.
   def test_first_sync_accepts_a_legacy_literal_uri_value
     predicate = LinkedData::Models::OntologySubmission.attribute_uri(:URI).to_ntriples
