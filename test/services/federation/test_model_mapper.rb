@@ -44,6 +44,14 @@ class TestFederationModelMapper < FederationUnitTest
     assert_raises(ArgumentError) { @mapper.call(:creator, 'foreign-user') }
   end
 
+  # AgroPortal (lang=ALL) wraps untagged typed values as {"@none" => value}.
+  def test_untagged_typed_values_from_all_language_responses_map_like_plain_values
+    assert_equal 'https://example.org/home', @mapper.call(:homepage, {'@none' => 'https://example.org/home'}).to_s
+    assert_instance_of RDF::URI, @mapper.call(:hasLicense, {'@none' => 'https://example.org/license'})
+    assert_equal ['https://example.org/pub'], @mapper.call(:publication, {'@none' => ['https://example.org/pub']}).map(&:to_s)
+    assert_raises(ArgumentError) { @mapper.call(:homepage, {'en' => 'https://example.org/home'}) }
+  end
+
   def test_multilingual_description_is_retained
     values = {'en' => 'English', 'fr' => 'Francais'}
     assert_equal values, @mapper.call(:description, values)

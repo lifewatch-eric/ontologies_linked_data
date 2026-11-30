@@ -135,6 +135,67 @@ class TestFederationMetadataSync
     reservation.release(owner) if reservation && owner
   end
 
+  # DEV 2026-11-30: ETS/1 has notes/example values; BCO/1 also has notes/alternative.
+  def test_first_sync_accepts_local_list_values
+    @submission.notes = ['Local note']
+    @submission.alternative = ['Local alternative']
+    @submission.example = ['https://example.org/example']
+    @submission.save
+    unapprove
+    result = confirm(preview.fetch(:review_token))
+    assert_nil result.error_code
+    assert_equal @source.submission_url(3), fresh.metadataSyncApprovedSource.to_s
+    @data['description'] = 'Canonical description'
+    result = service.call(submission: @submission, actor: @owner)
+    assert result.success?, result.error_code.to_s
+    assert_equal 'Canonical description', fresh.description
+  end
+
+  # Shape of real lang=ALL responses (BiodivPortal BCO/1, AgroPortal STY/2), recorded on DEV 2026-11-30.
+  def test_sync_of_all_language_payload_round_trips_and_is_stable
+    @submission.notes = ['Local note']
+    @submission.save
+    @data.merge!('description' => {'@none' => 'Canonical description'}, 'status' => {'@none' => 'production'},
+      'notes' => {'@none' => ['Canonical note']}, 'alternative' => {'@none' => ['Canonical alternative']},
+      'homepage' => {'@none' => 'https://example.org/home'}, 'hasLicense' => {'@none' => 'https://example.org/license'},
+      'publication' => {'@none' => ['https://example.org/pub']})
+    unapprove
+    assert_nil confirm(preview.fetch(:review_token)).error_code
+    result = service.call(submission: @submission, actor: @owner)
+    assert result.success?, result.error_code.to_s
+    plain = LinkedData::Models::OntologySubmission.find(@submission.id).include(LinkedData::Models::OntologySubmission.attributes).first
+    assert_equal 'Canonical description', plain.description
+    assert_equal ['Canonical note'], plain.notes
+    assert_equal ['Canonical alternative'], plain.alternative
+    assert_equal ['https://example.org/pub'], plain.publication.map(&:to_s)
+    triples = lambda do |field, filter|
+      predicate = LinkedData::Models::OntologySubmission.attribute_uri(field).to_ntriples
+      query = "SELECT (COUNT(*) AS ?n) WHERE { GRAPH #{@submission.graph.to_ntriples} " \
+              "{ #{@submission.id.to_ntriples} #{predicate} ?o #{filter} } }"
+      Goo.sparql_query_client.query(query).first[:n].to_i
+    end
+    assert_equal 1, triples.call(:notes, '')
+    assert_equal 1, triples.call(:homepage, 'FILTER(isIRI(?o))')
+    assert_equal 1, triples.call(:hasLicense, 'FILTER(isIRI(?o))')
+    assert_equal 1, triples.call(:publication, 'FILTER(isIRI(?o))')
+    again = service.call(submission: @submission, actor: @owner)
+    assert again.success?, again.error_code.to_s
+    assert_empty again.changed_fields
+    assert_empty @queued
+  end
+
+  # DEV 2026-11-30: BCO/1 holds a legacy plain-literal URI next to its RDF::URI value.
+  def test_first_sync_accepts_a_legacy_literal_uri_value
+    predicate = LinkedData::Models::OntologySubmission.attribute_uri(:URI).to_ntriples
+    Goo.sparql_update_client.update("INSERT DATA { GRAPH #{@submission.graph.to_ntriples} " \
+      "{ #{@submission.id.to_ntriples} #{predicate} \"https://legacy.example.org/submissions/3\" } }")
+    unapprove
+    result = confirm(preview.fetch(:review_token))
+    assert_nil result.error_code
+    result = service.call(submission: @submission, actor: @owner)
+    assert result.success?, result.error_code.to_s
+  end
+
   def test_review_nonce_cannot_be_used_for_another_local_resource
     unapprove
     token = preview.fetch(:review_token)

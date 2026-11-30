@@ -21,8 +21,11 @@ module LinkedData
           settings = LinkedData::Models::OntologySubmission.attribute_settings(field)
           rules = settings.fetch(:enforce, [])
           list = rules.include?(:list)
+          typed = (rules & %i[uri date_time boolean integer]).any?
+          # lang=ALL responses wrap untagged typed values as {"@none" => value}.
+          value = value.values.first if typed && value.is_a?(Hash) && value.keys.map(&:to_s) == ['@none']
           if value.is_a?(Hash) && !LinkedData::Models::OntologySubmission.range(field)
-            raise ArgumentError, 'Unexpected multilingual typed value' if (rules & %i[uri date_time boolean integer]).any?
+            raise ArgumentError, 'Unexpected multilingual typed value' if typed
             unless value.all? { |key, text| (key.to_s == '@none' || key.to_s.match?(/\A[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*\z/)) && (list ? text.is_a?(Array) && text.all? { |v| v.is_a?(String) } : text.is_a?(String)) }
               raise ArgumentError, 'Invalid multilingual metadata'
             end
