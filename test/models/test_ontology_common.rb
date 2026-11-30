@@ -96,6 +96,8 @@ module LinkedData
       if masterFileName
         ont_submission.masterFileName = masterFileName
       end
+      pull_location = parse_options.delete :pullLocation
+      ont_submission.pullLocation = RDF::URI.new(pull_location) if pull_location
 
       if ont_submission.valid?
         assert true
