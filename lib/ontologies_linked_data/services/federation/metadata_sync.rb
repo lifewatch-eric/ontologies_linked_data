@@ -277,11 +277,18 @@ module LinkedData
             updates: candidate.mapper.compensation_updates, undo: true)
         end
 
+        # Records loaded with all languages hold language maps ({"@none" => [...]}) that Goo's
+        # validators reject; persist writes those maps back as tagged literals, so only other errors block.
+        def persistable?(item)
+          return true if item.valid?
+          item.errors.keys.all? { |field| item.instance_variable_get("@#{field}").is_a?(Hash) }
+        end
+
         def persist(record, expected_revision: nil, candidate: nil, updates: [],
                     publish: false, undo: false, complete: false, index: true)
           fields = record.modified_attributes.to_a & (FieldPolicy::SYNC_FIELDS + PROVENANCE_FIELDS)
           record.send(:write_permission_check, user: @actor) unless fields.empty?
-          raise Failure.new(:invalid_source_metadata) unless record.valid?
+          raise Failure.new(:invalid_source_metadata) unless persistable?(record)
           subject, graph = record.id.to_ntriples, record.graph.to_ntriples
           revision = record.class.attribute_uri(:metadataSyncRevision).to_ntriples
           previous = RDF::Literal.new(expected_revision.to_s).to_ntriples
@@ -304,7 +311,7 @@ module LinkedData
           operations.each_with_index do |operation, position|
             item, attributes = operation.values_at(:record, :values)
             attributes.each { |field, value| item.public_send("#{field}=", value) }
-            raise Failure.new(:invalid_source_metadata) unless item.valid?
+            raise Failure.new(:invalid_source_metadata) unless persistable?(item)
             id, named_graph = item.id.to_ntriples, item.graph.to_ntriples
             predicates = attributes.keys.map { |field| item.class.attribute_uri(field, item.collection).to_ntriples }
             deletes << "GRAPH #{named_graph} { #{id} ?p#{position} ?old#{position} }"
