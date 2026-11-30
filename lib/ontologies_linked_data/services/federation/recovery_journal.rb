@@ -139,7 +139,7 @@ module LinkedData
           guards << @reservation.guard(@token)
           guards << "FILTER EXISTS { #{@reservation.publication(@token)} }"
           guards << "FILTER EXISTS { GRAPH #{target.graph.to_ntriples} { #{target.id.to_ntriples} #{revision} #{RDF::Literal.new(@token).to_ntriples} } }"
-          Goo.sparql_update_client.update("DELETE { #{deletes.join(' ')} } INSERT { #{inserts.join(' ')} } WHERE { { #{selections.join(' UNION ')} } #{guards.join(' ')} }")
+          Federation.sparql_update("DELETE { #{deletes.join(' ')} } INSERT { #{inserts.join(' ')} } WHERE { { #{selections.join(' UNION ')} } #{guards.join(' ')} }")
           raise Conflict unless @reservation.state.owner == @token && @reservation.state.published.nil?
         end
 

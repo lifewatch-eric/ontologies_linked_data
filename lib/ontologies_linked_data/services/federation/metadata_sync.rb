@@ -330,7 +330,7 @@ module LinkedData
           inserts << reservation.publication(@attempt) if publish
           deletes << reservation.publication(@attempt) if undo
           deletes << reservation.completion(@attempt) if complete
-          Goo.sparql_update_client.update("DELETE { #{deletes.join(' ')} } INSERT { #{inserts.join(' ')} } " \
+          Federation.sparql_update("DELETE { #{deletes.join(' ')} } INSERT { #{inserts.join(' ')} } " \
             "WHERE { { #{selections.join(' UNION ')} } #{guards.join(' ')} }")
           state = reservation.state
           valid_receipt = if complete
