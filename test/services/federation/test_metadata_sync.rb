@@ -384,6 +384,18 @@ class TestFederationMetadataSync < FederationIntegrationTest
     assert_nil fresh.uriLookupEndpoint
   end
 
+  def test_language_tagged_agent_names_are_accepted
+    # BiodivPortal ETS, 2 Dec 2026: names and types arrive language-tagged or as {"@none" => ...}.
+    @data['publisher'] = [{'@id' => 'https://canonical.example.org/agents/' + SecureRandom.hex(6),
+      'name' => {'en' => 'Tagged Publisher'}, 'agentType' => {'@none' => 'organization'}, 'email' => nil, 'identifiers' => []}]
+    result = sync
+    assert result.success?, result.error_code.to_s
+    agent = LinkedData::Models::Agent.find(fresh.publisher.first.id).include(:name, :agentType).first
+    @created << agent
+    assert_equal 'Tagged Publisher', agent.name
+    assert_equal 'organization', agent.agentType
+  end
+
   def test_existing_local_agent_with_same_email_is_reused_unchanged
     email = SecureRandom.hex(5) + '@example.org'
     local = LinkedData::Models::Agent.new(name: 'Local name', agentType: 'person', email: email, creator: @owner)

@@ -215,9 +215,13 @@ module LinkedData
           end.uniq
         end
 
+        # Agent and contact fields are plain text here; lang=ALL may tag them ({"en" => "Name"}, BiodivPortal ETS).
         def source_data(data)
           data.transform_keys(&:to_s).transform_values do |value|
-            value.is_a?(Hash) && value.keys.map(&:to_s) == ['@none'] ? value.values.first : value
+            next value unless value.is_a?(Hash) && !value.empty? &&
+                              value.all? { |key, text| key.to_s.match?(/\A(?:@none|[a-z]{2,3}(?:-[A-Za-z0-9]{1,8})*)\z/) && (text.nil? || text.is_a?(String)) }
+            texts = value.transform_keys(&:to_s)
+            texts['@none'] || texts['en'] || texts.values.compact.first
           end
         end
 
