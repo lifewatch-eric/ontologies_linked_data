@@ -26,8 +26,10 @@ module LinkedData
           "#<#{self.class.name}>"
         end
 
-        def submission(id)
-          get(URI(@source.submission_url(id)), display: (FieldPolicy::SYNC_FIELDS + [:submissionId, :pullLocation]).join(','), all_languages: true)
+        # Partners (#850, 2 Dec 2026): follow the canonical portal's latest submission, whatever its number.
+        def latest_submission
+          get(URI("#{@source.ontology_url}/latest_submission"),
+            display: (FieldPolicy::SYNC_FIELDS + [:submissionId, :pullLocation]).join(','), all_languages: true)
         end
 
         def ontology

@@ -27,7 +27,7 @@ class TestFederationMetadataSync
     @data['description'] = 'First canonical metadata'
     result = confirm(review.fetch(:review_token))
     assert_nil result.error_code
-    assert_equal @source.submission_url(3), fresh.metadataSyncApprovedSource.to_s
+    assert_equal @source.ontology_url, fresh.metadataSyncApprovedSource.to_s
     assert_nil fresh.metadataSyncedAt
     result = service.call(submission: @submission, actor: @owner)
     assert result.success?, result.error_code.to_s
@@ -41,7 +41,7 @@ class TestFederationMetadataSync
     @client.failure = RuntimeError.new('private source details')
     result = service.call(submission: @submission, actor: @owner)
     refute result.success?
-    assert_equal @source.submission_url(3), fresh.metadataSyncApprovedSource.to_s
+    assert_equal @source.ontology_url, fresh.metadataSyncApprovedSource.to_s
     assert_nil fresh.metadataSyncedAt
     assert_equal 'Local description', fresh.description
     @client.failure = nil
@@ -108,7 +108,8 @@ class TestFederationMetadataSync
     assert context.run(actor: @owner).success?, 'Nightly execution must use approval without a review token'
     changed = fresh
     changed.submissionId = 4
-    refute Federation::Correspondence.approved?(changed, @source)
+    # Bound to the canonical ontology; the API resets the approval when a local number is edited.
+    assert Federation::Correspondence.approved?(changed, @source)
     changed.submissionId = 3
     changed.pullLocation = RDF::URI.new(@submission.pullLocation.to_s + '?apikey=old-fixture')
     assert Federation::Correspondence.approved?(changed, @source)
@@ -144,7 +145,7 @@ class TestFederationMetadataSync
     unapprove
     result = confirm(preview.fetch(:review_token))
     assert_nil result.error_code
-    assert_equal @source.submission_url(3), fresh.metadataSyncApprovedSource.to_s
+    assert_equal @source.ontology_url, fresh.metadataSyncApprovedSource.to_s
     @data['description'] = 'Canonical description'
     result = service.call(submission: @submission, actor: @owner)
     assert result.success?, result.error_code.to_s

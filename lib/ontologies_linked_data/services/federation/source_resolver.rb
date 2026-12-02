@@ -23,6 +23,11 @@ module LinkedData
             "#{api_base}/ontologies/#{acronym}/submissions/#{id.to_i}"
           end
 
+          def ontology_url
+            raise ArgumentError, 'Source unavailable' unless consumer?
+            "#{api_base}/ontologies/#{acronym}"
+          end
+
           def ui_url
             "#{ui_base}/ontologies/#{acronym}" if ui_base && acronym
           end

@@ -13,7 +13,7 @@ class TestFederationSnapshot < FederationUnitTest
   end
 
   def prepare(data = response, **args)
-    Federation::Snapshot.prepare(response: data, submission_id: 3, previous: {}, **args)
+    Federation::Snapshot.prepare(response: data, previous: {}, **args)
   end
 
   def test_complete_snapshot_only_selects_managed_fields
@@ -26,10 +26,16 @@ class TestFederationSnapshot < FederationUnitTest
     assert_equal [], snapshot.values[:notes]
   end
 
-  def test_wrong_source_id_rejects_all_values
-    result = prepare(response.merge('submissionId' => 4))
+  def test_any_canonical_submission_number_is_accepted_and_reported
+    result = prepare(response.merge('submissionId' => 8))
+    assert result.success?
+    assert_equal 8, result.source_submission_id
+  end
+
+  def test_missing_source_id_rejects_all_values
+    result = prepare(response.merge('submissionId' => nil))
     refute result.success?
-    assert_equal :submission_correspondence_required, result.error_code
+    assert_equal :incomplete_source_metadata, result.error_code
     assert_empty result.values
   end
 
@@ -53,7 +59,7 @@ class TestFederationSnapshot < FederationUnitTest
   end
 
   def test_optional_nil_is_an_explicit_clear
-    result = Federation::Snapshot.prepare(response: response, submission_id: 3, previous: {abstract: 'old'})
+    result = Federation::Snapshot.prepare(response: response, previous: {abstract: 'old'})
     assert result.success?
     assert_nil result.values[:abstract]
     assert_includes result.changed_fields, :abstract
