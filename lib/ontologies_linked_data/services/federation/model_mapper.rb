@@ -7,9 +7,14 @@ module LinkedData
   module Services
     module Federation
       class ModelMapper
-        def initialize(source:, actor: nil)
+        # Addresses each portal generates for itself (#850, 2 Dec 2026): never copy the source's, use our own.
+        GENERATED = {openSearchDescription: :open_search_default, uriLookupEndpoint: :uri_lookup_default,
+                     endpoint: :default_sparql_endpoint}.freeze
+
+        def initialize(source:, actor: nil, target: nil)
           @source = source
           @actor = actor
+          @target = target
           @pending = {}
           @created = []
           @updates = {}
@@ -21,6 +26,8 @@ module LinkedData
           settings = LinkedData::Models::OntologySubmission.attribute_settings(field)
           rules = settings.fetch(:enforce, [])
           list = rules.include?(:list)
+          return generated(field, value, list) if GENERATED.key?(field)
+          return domains(value) if field == :hasDomain
           typed = (rules & %i[uri date_time boolean integer]).any?
           # lang=ALL responses wrap untagged typed values as {"@none" => value}.
           value = value.values.first if typed && value.is_a?(Hash) && value.keys.map(&:to_s) == ['@none']
@@ -128,6 +135,10 @@ module LinkedData
           matches = existing ? [] : identifiers.flat_map do |identifier|
             LinkedData::Models::Agent.where(identifiers: identifier).include(LinkedData::Models::Agent.attributes).to_a
           end.uniq { |record| record.id.to_s }
+          if matches.empty? && !existing && data['email'].is_a?(String) && !data['email'].strip.empty?
+            # E-mail is unique locally: an agent that already exists here is reused unchanged.
+            matches = LinkedData::Models::Agent.where(email: data['email']).include(LinkedData::Models::Agent.attributes).to_a
+          end
           raise ArgumentError, 'Ambiguous source agent identifiers' if matches.size > 1
           if matches.size == 1
             (@pending.keys - previous_pending).each { |key| @pending.delete(key) }
@@ -182,6 +193,26 @@ module LinkedData
             record.id = id
             record
           end
+        end
+
+        def generated(field, value, list)
+          blank = value.nil? || value == [] || (value.is_a?(String) && value.strip.empty?) ||
+                  (value.is_a?(Hash) && value.values.all? { |v| v.nil? || v == [] || v.to_s.strip.empty? })
+          return list ? [] : nil if blank
+          raise ArgumentError, 'Local submission required' unless @target
+          @target.ontology.bring(:acronym) if @target.ontology.bring?(:acronym)
+          LinkedData::Models::OntologySubmission.public_send(GENERATED[field], @target)
+        end
+
+        # Category addresses are portal-specific; keep one only when a local category has the same acronym.
+        def domains(value)
+          value = value.values.flatten if value.is_a?(Hash)
+          Array(value).flat_map { |item| item.to_s.include?('/categories/') ? item.to_s.split(/,\s*/) : [item.to_s] }.map(&:strip).reject(&:empty?).filter_map do |item|
+            acronym = item[%r{/categories/([A-Za-z0-9_.-]+)/?\z}, 1]
+            next item unless acronym
+            category = LinkedData::Models::Category.find(acronym).first
+            category&.id&.to_s
+          end.uniq
         end
 
         def source_data(data)

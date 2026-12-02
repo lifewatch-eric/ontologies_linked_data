@@ -11,12 +11,12 @@ module LinkedData
 
         def self.expected_uri(record, source)
           return unless source.consumer?
-          return if source.submission_id && source.submission_id != record.submissionId
           parsed = SourceResolver.resolve(pull_location: record.pullLocation,
             portals: [{name: source.portal, api: source.api_base, ui: source.ui_base}],
             local_origin: [], acronym: source.acronym)
-          return unless parsed.consumer? && parsed.acronym == source.acronym && parsed.submission_id == source.submission_id
-          source.submission_url(record.submissionId)
+          return unless parsed.consumer? && parsed.acronym == source.acronym
+          # Bound to the canonical ontology, not a numbered submission, so new canonical versions stay approved.
+          source.ontology_url
         end
 
         def self.approved?(record, source)

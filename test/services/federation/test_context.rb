@@ -41,17 +41,20 @@ class TestFederationContext < FederationUnitTest
     assert_empty context.status[:managed_fields]
   end
 
-  def test_approval_is_independent_of_success_and_bound_to_numbered_resource
+  def test_approval_is_independent_of_success_and_bound_to_canonical_ontology
     @record.metadataSyncedAt = '2024-01-01T00:00:00Z'
     @record.metadataSyncSource = 'https://api.example.org/ontologies/A/submissions/3'
     assert_equal :unverified, context.correspondence
+    # Approvals stored before 2 Dec 2026 name a numbered submission and need one re-confirmation.
     @record.metadataSyncApprovedSource = @record.metadataSyncSource
+    assert_equal :unverified, context.correspondence
+    @record.metadataSyncApprovedSource = 'https://api.example.org/ontologies/A'
     @record.metadataSyncedAt = nil
     assert_equal :same_id, context.correspondence
     @portal[:apikey] = 'rotated-fixture-key'
     assert_equal :same_id, context.correspondence
     @record.submissionId = 4
-    assert_equal :unverified, context.correspondence
+    assert_equal :same_id, context.correspondence
   end
 
   def test_parses_json_and_existing_ruby_hash_literal_without_evaluation
@@ -69,7 +72,7 @@ class TestFederationContext < FederationUnitTest
   def test_untrusted_stored_error_is_not_exposed
     @record.metadataSyncedAt = '2024-01-01T00:00:00Z'
     @record.metadataSyncSource = 'https://api.example.org/ontologies/A/submissions/3'
-    @record.metadataSyncApprovedSource = @record.metadataSyncSource
+    @record.metadataSyncApprovedSource = 'https://api.example.org/ontologies/A'
     @record.metadataSyncError = 'private remote body'
     assert_equal :sync_failed, context.status[:error_code]
     refute_match(/private remote body/, JSON.generate(context.status))

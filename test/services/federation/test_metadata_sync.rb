@@ -7,7 +7,7 @@ class TestFederationMetadataSync < FederationIntegrationTest
     def ontology
       {'viewingRestriction' => visibility || 'public'}
     end
-    def submission(_id)
+    def latest_submission
       self.calls = calls.to_i + 1
       raise failure if failure
       data
@@ -36,7 +36,7 @@ class TestFederationMetadataSync < FederationIntegrationTest
     @submission.save
     @created << @submission
     @submission.bring_remaining
-    @submission.metadataSyncApprovedSource = RDF::URI.new(@source.submission_url(3))
+    @submission.metadataSyncApprovedSource = RDF::URI.new(@source.ontology_url)
     @submission.save
     @data = JSON.parse(LinkedData::Serializers::JSON.serialize(@submission,
       only: Federation::FieldPolicy::SYNC_FIELDS + [:submissionId, :pullLocation],
@@ -145,14 +145,14 @@ class TestFederationMetadataSync < FederationIntegrationTest
     assert_equal 0, @client.calls.to_i
     assert_equal 'Local description', fresh.description
     assert_nil fresh.metadataSyncedAt
-    assert_equal 'https://canonical.example.org/ontologies/A/submissions/3', fresh.metadataSyncSource.to_s
+    assert_equal 'https://canonical.example.org/ontologies/A', fresh.metadataSyncSource.to_s
     assert Federation::Context.new(fresh, portals: [], local_origins: ['https://local.example.org']).managed?
   end
 
   def test_source_change_during_fetch_does_not_get_overwritten
     sub = @submission
     data = @data
-    @client.define_singleton_method(:submission) do |_id|
+    @client.define_singleton_method(:latest_submission) do
       sub.pullLocation = RDF::URI.new('https://files.example.org/changed.owl')
       sub.save
       data.merge('description' => 'Should not persist')
@@ -182,7 +182,7 @@ class TestFederationMetadataSync < FederationIntegrationTest
     refute result.success?
     assert_equal 'Local description', fresh.description
     assert_nil fresh.metadataSyncedAt
-    assert_equal 'https://canonical.example.org/ontologies/A/submissions/3', fresh.metadataSyncSource.to_s
+    assert_equal 'https://canonical.example.org/ontologies/A', fresh.metadataSyncSource.to_s
     assert Federation::Context.new(fresh, portals: [], local_origins: ['https://local.example.org']).managed?
     assert_empty @queued
   end
@@ -320,6 +320,81 @@ class TestFederationMetadataSync < FederationIntegrationTest
     assert result.success?, result.error_code.to_s
     assert_equal id, fresh.hasCreator.first.id
     assert_equal 'Updated source name', LinkedData::Models::Agent.find(id).include(:name).first.name
+  end
+
+  # Partner decisions on #850, 2 Dec 2026.
+  def test_follows_latest_canonical_submission_whatever_its_number
+    @data['submissionId'] = 8
+    @data['description'] = 'Canonical latest description'
+    result = sync
+    assert result.success?, result.error_code.to_s
+    assert_equal 3, fresh.submissionId
+    assert_equal 'Canonical latest description', fresh.description
+    assert_equal @source.submission_url(8), fresh.metadataSyncSource.to_s
+  end
+
+  def test_cleared_local_values_are_reported_for_canonical_curators
+    @submission.abstract = 'Local abstract'
+    @submission.save
+    @data['abstract'] = nil
+    result = sync
+    assert result.success?, result.error_code.to_s
+    assert_nil fresh.abstract
+    assert_equal({abstract: 'Local abstract'}, result.cleared_fields)
+    assert_equal 'abstract=Local abstract', result.cleared_log
+  end
+
+  def test_cleared_people_are_logged_by_name_and_email
+    email = SecureRandom.hex(5) + '@example.org'
+    local = LinkedData::Models::Agent.new(name: 'Local Publisher', agentType: 'organization', email: email, creator: @owner)
+    local.save
+    @created << local
+    @submission.publisher = [local]
+    @submission.save
+    @data['publisher'] = []
+    result = sync
+    assert result.success?, result.error_code.to_s
+    assert_equal "publisher=Local Publisher <#{email}>", result.cleared_log
+  end
+
+  def test_source_categories_map_to_local_categories_by_acronym
+    acronym = 'FEDCAT' + SecureRandom.hex(3).upcase
+    category = LinkedData::Models::Category.new(acronym: acronym, name: acronym)
+    category.save
+    @created << category
+    # Real lang=ALL shape, with BiodivPortal's comma-joined value (DEV probe, 2 Dec 2026).
+    @data['hasDomain'] = {'@none' => ["https://canonical.example.org/categories/#{acronym}, https://canonical.example.org/categories/NOTHERE",
+      'Free text subject']}
+    result = sync
+    assert result.success?, result.error_code.to_s
+    assert_equal [category.id.to_s, 'Free text subject'].sort, Array(fresh.hasDomain).map(&:to_s).sort
+  end
+
+  def test_portal_generated_addresses_are_local_or_cleared
+    @data['openSearchDescription'] = 'http://192.168.56.10:8080/search?ontologies=A&q='
+    @data['uriLookupEndpoint'] = nil
+    result = sync
+    assert result.success?, result.error_code.to_s
+    stored = fresh
+    stored.ontology.bring(:acronym)
+    expected = LinkedData::Models::OntologySubmission.open_search_default(stored).to_s
+    assert_equal expected, fresh.openSearchDescription.to_s
+    refute_match(/192\.168/, fresh.openSearchDescription.to_s)
+    assert_includes expected, "ontologies=#{@ontology.acronym}"
+    assert_nil fresh.uriLookupEndpoint
+  end
+
+  def test_existing_local_agent_with_same_email_is_reused_unchanged
+    email = SecureRandom.hex(5) + '@example.org'
+    local = LinkedData::Models::Agent.new(name: 'Local name', agentType: 'person', email: email, creator: @owner)
+    local.save
+    @created << local
+    @data['hasCreator'] = [{'@id' => 'https://canonical.example.org/agents/' + SecureRandom.hex(6),
+      'name' => 'Source name', 'agentType' => 'person', 'email' => email}]
+    result = sync
+    assert result.success?, result.error_code.to_s
+    assert_equal local.id, fresh.hasCreator.first.id
+    assert_equal 'Local name', LinkedData::Models::Agent.find(local.id).include(:name).first.name
   end
 
   def test_chained_source_is_rejected_without_guessing_another_canonical_portal

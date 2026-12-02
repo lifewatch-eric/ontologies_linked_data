@@ -24,9 +24,26 @@ module LinkedData
           end
         end
         Result = Struct.new(:state, :source, :managed_fields, :last_synced_at, :error_code,
-                            :changed_fields, :reprocessing_queued, keyword_init: true) do
+                            :changed_fields, :cleared_fields, :reprocessing_queued, keyword_init: true) do
           def success?
             error_code.nil? && state == :synced
+          end
+
+          # "field=value; ..." of local values the canonical portal emptied, for its curators (#850).
+          def cleared_log
+            Hash(cleared_fields).map do |field, value|
+              shown = Array(value.is_a?(Hash) ? value.values.flatten : value).map { |v| v.respond_to?(:id) ? person(v) : v.to_s }
+              "#{field}=#{shown.join(' | ')[0, 500]}"
+            end.join('; ')
+          end
+
+          # Curators know people by name and e-mail, not by our local record address.
+          def person(record)
+            %i[name email].each { |f| record.bring(f) if record.respond_to?(:bring?) && record.bring?(f) }
+            label = [record.name, ("<#{record.email}>" unless record.email.to_s.empty?)].compact.join(' ')
+            label.strip.empty? ? record.id.to_s : label
+          rescue StandardError
+            record.id.to_s
           end
         end
         Candidate = Struct.new(:record, :pointer, :snapshot, :mapper, :before, :provenance,
@@ -47,8 +64,8 @@ module LinkedData
           {state: :review, error_code: nil, review_token: review_store.issue(target, actor),
             local: {acronym: target.ontology.acronym, submission_id: target.submissionId,
               version: candidate.before[:version], released: candidate.before[:released]},
-            source: {portal: @source.portal, acronym: @source.acronym, submission_id: target.submissionId,
-              ui_url: @source.ui_url, submission_url: @source.submission_url(target.submissionId),
+            source: {portal: @source.portal, acronym: @source.acronym, submission_id: candidate.snapshot.source_submission_id,
+              ui_url: @source.ui_url, submission_url: @source.submission_url(candidate.snapshot.source_submission_id),
               version: candidate.snapshot.values[:version], released: candidate.snapshot.values[:released]}}
         rescue Failure, RemoteClient::Failure => error
           {state: :warning, error_code: error.error_code}
@@ -109,7 +126,7 @@ module LinkedData
               candidate.mapper.save_pending!
               ensure_current!(candidate)
               assign(target, candidate.snapshot.values)
-              target.metadataSyncSource = RDF::URI.new(@source.submission_url(target.submissionId))
+              target.metadataSyncSource = RDF::URI.new(@source.submission_url(candidate.snapshot.source_submission_id))
               target.metadataSyncError = nil
               target.metadataSyncRevision = @attempt
               phase = :publishing
@@ -120,7 +137,7 @@ module LinkedData
               phase = :finalizing
               persist(target, expected_revision: @attempt, candidate: candidate, complete: true, index: false)
               @attempt = nil
-              result(target, fields: candidate.snapshot.changed_fields, queued: reprocess)
+              result(target, fields: candidate.snapshot.changed_fields, queued: reprocess, cleared: candidate.snapshot.cleared)
             rescue StandardError => error
               code = error.is_a?(Failure) || error.is_a?(RemoteClient::Failure) ? error.error_code : :sync_failed
               if phase == :finalizing
@@ -128,7 +145,8 @@ module LinkedData
                   # A lost finalization response must not undo a committed, released snapshot.
                   if reservation.state.owner != @attempt
                     @attempt = nil
-                    return result(target, fields: candidate.snapshot.changed_fields, queued: reprocess)
+                    return result(target, fields: candidate.snapshot.changed_fields, queued: reprocess,
+                      cleared: candidate.snapshot.cleared)
                   end
                 rescue StandardError
                   return result(target, error: :persistence_recovery_required,
@@ -157,15 +175,14 @@ module LinkedData
             raise Failure.new(:source_visibility_conflict)
           end
           before = values(submission, FieldPolicy::SYNC_FIELDS)
-          mapper = ModelMapper.new(source: @source, actor: actor)
+          mapper = ModelMapper.new(source: @source, actor: actor, target: submission)
           begin
-            response = @client.submission(submission.submissionId)
+            response = @client.latest_submission
             raise Failure.new(:incomplete_source_metadata) unless response.is_a?(Hash) && response.key?('pullLocation')
             upstream = SourceResolver.resolve(pull_location: response['pullLocation'], portals: @portals,
               local_origin: [@source.api_base, @source.ui_base], acronym: @source.acronym)
             raise Failure.new(:source_not_canonical) if upstream.managed?
-            snapshot = Snapshot.prepare(response: response,
-              submission_id: submission.submissionId, previous: before,
+            snapshot = Snapshot.prepare(response: response, previous: before,
               mapper: ->(field, value) { mapper.call(field, value) }, correspondence: correspondence)
             raise Failure.new(snapshot.error_code) unless snapshot.success?
             if source_visibility == 'private' && (mapper.pending_records.any? || mapper.updates.any?)
@@ -200,8 +217,7 @@ module LinkedData
           source = SourceResolver.resolve(pull_location: pointer,
             portals: [{name: @source.portal, api: @source.api_base, ui: @source.ui_base}],
             local_origin: [], acronym: @source.acronym)
-          source.consumer? && source.acronym == @source.acronym &&
-            source.submission_id == @source.submission_id
+          source.consumer? && source.acronym == @source.acronym
         end
 
         def ensure_current!(candidate, lease = nil)
@@ -379,7 +395,7 @@ module LinkedData
             # Retain known ownership on first-sync failures without claiming a successful sync.
             if current.metadataSyncedAt.nil? && current.metadataSyncSource.to_s.empty? &&
                 @source.consumer? && source_matches?(current.pullLocation.to_s)
-              current.metadataSyncSource = RDF::URI.new(@source.submission_url(current.submissionId))
+              current.metadataSyncSource = RDF::URI.new(@source.ontology_url)
             end
             persist(current, expected_revision: current.metadataSyncRevision)
             result(current, error: code)
@@ -388,8 +404,8 @@ module LinkedData
           end
         end
 
-        def result(record, error: nil, fields: [], queued: false, last_synced_at: record.metadataSyncedAt)
-          Result.new(state: error ? :warning : :synced, error_code: error,
+        def result(record, error: nil, fields: [], queued: false, cleared: {}, last_synced_at: record.metadataSyncedAt)
+          Result.new(state: error ? :warning : :synced, error_code: error, cleared_fields: cleared,
             source: {portal: @source.portal, acronym: @source.acronym,
                      submission_id: record.submissionId, ui_url: @source.ui_url},
             managed_fields: FieldPolicy::SYNC_FIELDS, changed_fields: fields,

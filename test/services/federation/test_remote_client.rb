@@ -42,9 +42,9 @@ class TestFederationRemoteClient < FederationUnitTest
 
   def test_fetch_uses_header_tls_and_explicit_field_selection
     remote = client(Response.new('200', '{"submissionId":3}', 'application/json'))
-    assert_equal 3, remote.submission(3)['submissionId']
+    assert_equal 3, remote.latest_submission['submissionId']
     assert_equal 'apikey token=read-key', @session.request_value['Authorization']
-    assert_match(%r{\A/ontologies/STY/submissions/3\?}, @session.request_value.path)
+    assert_match(%r{\A/ontologies/STY/latest_submission\?}, @session.request_value.path)
     assert_match(/display=/, @session.request_value.path)
     assert_match(/lang=ALL/, @session.request_value.path)
     refute_match(/apikey|read-key/, @session.request_value.path)
@@ -55,7 +55,7 @@ class TestFederationRemoteClient < FederationUnitTest
 
   def test_redirect_is_never_followed
     remote = client(Response.new('302', 'secret', 'text/html'))
-    error = assert_raises(Federation::RemoteClient::Failure) { remote.submission(3) }
+    error = assert_raises(Federation::RemoteClient::Failure) { remote.latest_submission }
     assert_equal :source_redirect_refused, error.error_code
     refute_match(/secret|read-key/, error.message)
   end
@@ -72,7 +72,7 @@ class TestFederationRemoteClient < FederationUnitTest
   def test_authorization_and_missing_record_are_safe_codes
     {'401' => :source_unauthorized, '403' => :source_unauthorized, '404' => :source_submission_missing, '500' => :source_unavailable}.each do |status, code|
       remote = client(Response.new(status, 'remote private detail', 'application/json'))
-      error = assert_raises(Federation::RemoteClient::Failure) { remote.submission(3) }
+      error = assert_raises(Federation::RemoteClient::Failure) { remote.latest_submission }
       assert_equal code, error.error_code
       refute_match(/private detail/, error.message)
     end
@@ -81,27 +81,27 @@ class TestFederationRemoteClient < FederationUnitTest
   def test_rejects_non_json_and_malformed_json
     [Response.new('200', '<html>private</html>', 'text/html'), Response.new('200', '{', 'application/json')].each do |response|
       remote = client(response)
-      assert_raises(Federation::RemoteClient::Failure) { remote.submission(3) }
+      assert_raises(Federation::RemoteClient::Failure) { remote.latest_submission }
     end
   end
 
   def test_limits_response_size
     remote = client(Response.new('200', '{"large":"123456789"}', 'application/json'), max_bytes: 8)
-    error = assert_raises(Federation::RemoteClient::Failure) { remote.submission(3) }
+    error = assert_raises(Federation::RemoteClient::Failure) { remote.latest_submission }
     assert_equal :source_response_too_large, error.error_code
   end
 
   def test_refuses_missing_credential_before_request
     remote = Federation::RemoteClient.new(source: @source, api_key: nil,
       http_factory: ->(_uri) { flunk 'Must not request without credentials' })
-    error = assert_raises(Federation::RemoteClient::Failure) { remote.submission(3) }
+    error = assert_raises(Federation::RemoteClient::Failure) { remote.latest_submission }
     assert_equal :missing_source_credential, error.error_code
   end
 
   def test_timeout_is_sanitized
     remote = Federation::RemoteClient.new(source: @source, api_key: 'read-key',
       http_factory: ->(_uri) { raise Timeout::Error, 'read-key' })
-    error = assert_raises(Federation::RemoteClient::Failure) { remote.submission(3) }
+    error = assert_raises(Federation::RemoteClient::Failure) { remote.latest_submission }
     assert_equal :source_unavailable, error.error_code
     refute_match(/read-key/, error.message)
   end

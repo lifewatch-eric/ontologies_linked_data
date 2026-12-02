@@ -169,7 +169,7 @@ class TestFederationMetadataSync
     assert_nil tombstone.cache_read if tombstone
     assert_equal 'Local description', fresh.description
     assert_equal before_time, fresh.metadataSyncedAt
-    assert_equal @source.submission_url(3), fresh.metadataSyncApprovedSource.to_s
+    assert_equal @source.ontology_url, fresh.metadataSyncApprovedSource.to_s
     assert_equal 'Before crash', LinkedData::Models::Agent.find(agent_id).include(:name).first.name
     remaining = LinkedData::Models::Contact.where(email: email).first
     adopted ? refute_nil(remaining) : assert_nil(remaining)
