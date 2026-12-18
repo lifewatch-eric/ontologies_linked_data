@@ -3,6 +3,10 @@ require 'json'
 module LinkedData
   module Services
     module Federation
+      def self.enabled?
+        defined?(LinkedData.settings) && LinkedData.settings.enable_metadata_sync == true
+      end
+
       module FieldPolicy
         # Reviewed issue #850 spreadsheet; submission identity and artifacts stay local.
         SYNC_FIELDS = %i[

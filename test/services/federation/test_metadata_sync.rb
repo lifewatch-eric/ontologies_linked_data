@@ -62,6 +62,21 @@ class TestFederationMetadataSync < FederationIntegrationTest
     end
   end
 
+  def test_disabled_sync_is_the_default_and_changes_nothing_at_any_entry_point
+    refute @sync_setting
+    @data['description'] = 'Must not arrive while disabled'
+    LinkedData.settings.enable_metadata_sync = false
+    assert_equal :sync_disabled, sync.error_code
+    assert_equal :sync_disabled, service.confirm(submission: @submission, actor: @owner, review_token: 'any').error_code
+    assert_equal :sync_disabled, service.preview(submission: @submission, actor: @owner)[:error_code]
+    assert_equal 0, @client.calls.to_i
+    stored = fresh
+    assert_equal 'Local description', stored.description
+    assert_nil stored.metadataSyncError
+    assert_nil stored.metadataSyncedAt
+    assert_nil Federation::WriteReservation.new.state.owner
+  end
+
   def test_description_only_sync_updates_existing_record_and_provenance
     @data['description'] = 'Canonical description'
     result = sync
