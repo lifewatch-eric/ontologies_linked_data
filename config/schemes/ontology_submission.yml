@@ -24,6 +24,7 @@
 
 #URI
 URI:
+  syncedFromCanonical: true
   display: "general" 
   label: "URI"
   helpText: "The URI of the ontology which is described by these metadata."
@@ -36,6 +37,7 @@ URI:
 
 #Version IRI
 versionIRI:
+  syncedFromCanonical: true
   display: "general"
   label: "Version IRI"
   helpText: "The property that identifies the version IRI of an ontology."
@@ -46,6 +48,7 @@ versionIRI:
 
 #Version information
 version:
+  syncedFromCanonical: true
   display: 'general'
   label: "Version information"
   helpText: "The version information of the ontology."
@@ -62,6 +65,7 @@ version:
   
 #Status
 status:
+  syncedFromCanonical: true
   display: "general"
   label: "Status"
   helpText: "The status of the current version of the ontology (alpha, beta, production, retired)."
@@ -81,6 +85,7 @@ status:
   
 #Deprecated
 deprecated:
+  syncedFromCanonical: true
   display: "general"
   label: "Deprecated"
   helpText: "The annotation property that indicates that a given entity has been deprecated."
@@ -116,6 +121,7 @@ hasOntologyLanguage:
  
 #Formality level
 hasFormalityLevel:
+  syncedFromCanonical: true
   display: "general" 
   label: "Formality level"
   helpText: "Level of formality of the ontology."
@@ -142,6 +148,7 @@ hasFormalityLevel:
 
 #Syntax
 hasOntologySyntax:
+  syncedFromCanonical: true
   display: "general" 
   label: "Syntax"
   helpText: "The presentation syntax for the ontology langage."
@@ -175,6 +182,7 @@ hasOntologySyntax:
 
 #Natural language
 naturalLanguage:
+  syncedFromCanonical: true
   display: "general"
   label: "Natural language"
   helpText: "The language of the content of the ontology (with values in Lexvo/iso639-1)."
@@ -204,6 +212,7 @@ naturalLanguage:
 
 #Generic type
 isOfType:
+  syncedFromCanonical: true
   display: "general"
   label: "Generic type"
   helpText: "The nature of the content of the ontology."
@@ -223,6 +232,7 @@ isOfType:
   
 #Other identifier
 identifier:
+  syncedFromCanonical: true
   display: "general"
   label: "Other identifier"
   helpText: "An unambiguous reference to the resource within a given context. Recommended practice is to identify the resource by means of a string conforming to an identification system."
@@ -242,6 +252,7 @@ identifier:
 
 #License
 hasLicense:
+  syncedFromCanonical: true
   display: "licensing"
   label: "License"
   helpText: "A legal document giving official permission to do something with the resource. Recommended practice is to identify the license document with a URI. "
@@ -267,6 +278,7 @@ hasLicense:
 
 #Use guidelines
 useGuidelines:
+  syncedFromCanonical: true
   display: "licensing"
   label: "Use guidelines"
   helpText: "A related resource which defines how the ontology should be used."
@@ -276,6 +288,7 @@ useGuidelines:
 
 #More permissions
 morePermissions:
+  syncedFromCanonical: true
   display: "licensing"
   label: "More permissions"
   helpText: "A related resource which describes additional permissions or alternative licenses."
@@ -285,6 +298,7 @@ morePermissions:
   
 #Rights holder
 copyrightHolder:
+  syncedFromCanonical: true
   display: "licensing"
   label: "Rights holder"
   helpText: "The party holding the legal copyright to the ontology."
@@ -297,6 +311,7 @@ copyrightHolder:
 
 #Description
 description:
+  syncedFromCanonical: true
   display: "description" 
   label: "Description"
   helpText: "Free text description of an ontology."
@@ -311,6 +326,7 @@ description:
 
 #Homepage
 homepage:
+  syncedFromCanonical: true
   display: "description" 
   label: "Homepage"
   helpText: "Ontology homepage."
@@ -325,6 +341,7 @@ homepage:
 
 #Documentation
 documentation:
+  syncedFromCanonical: true
   display: "description" 
   label: "Documentation"
   helpText: "URL for further documentation."
@@ -341,6 +358,7 @@ documentation:
   
 #Notes or comments
 notes:
+  syncedFromCanonical: true
   display: "description" 
   label: "Notes"
   helpText: "Additional information about the ontology that is not included somewhere else."
@@ -353,6 +371,7 @@ notes:
 
 #Keywords
 keywords:
+  syncedFromCanonical: true
   display: "description" 
   label: "Keywords"
   helpText: "List of keywords related to an ontology."
@@ -366,6 +385,7 @@ keywords:
 
 #Hidden label
 hiddenLabel:
+  syncedFromCanonical: true
   display: "description" 
   label: "Hidden label"
   helpText: "A lexical label for a resource that should be hidden when generating visual displays of the resource, but should still be accessible to free text search operations."
@@ -376,6 +396,7 @@ hiddenLabel:
   
 #Alternative name
 alternative:
+  syncedFromCanonical: true
   display: "description" 
   label: "Alternative name"
   helpText: "An alternative name for the resource. The distinction between titles and alternative titles is application-specific."
@@ -389,6 +410,7 @@ alternative:
 
 #Abstract
 abstract:
+  syncedFromCanonical: true
   display: "description" 
   label: "Abstract"
   helpText: "A summary or abstrct of the ontology."
@@ -399,6 +421,7 @@ abstract:
 
 #Bibliographic reference
 publication:
+  syncedFromCanonical: true
   display: "description" 
   label: "Bibliographic reference"
   helpText: "List of bibliographic references describing the ontology and its applications."
@@ -415,6 +438,7 @@ publication:
 
 #Creation date
 released:
+  syncedFromCanonical: true
   display: "dates"
   label: "Creation date"
   helpText: "Date of original (or first) creation of the resource."
@@ -447,6 +471,7 @@ modificationDate:
   
 #Validity date
 valid:
+  syncedFromCanonical: true
   display: "dates"
   label: "Validity date"
   helpText: "Date (often a range) of validity of a resource."
@@ -482,6 +507,7 @@ creationDate:
 
 #Contact
 contact:
+  syncedFromCanonical: true
   display: "agents" 
   label: "Contact"
   helpText: "The persons who can be contacted to enquire about an ontology. Composed of the contacts name and email."
@@ -492,6 +518,7 @@ contact:
 
 #Creator
 hasCreator:
+  syncedFromCanonical: true
   display: "agents" 
   label: "Creator"
   helpText: "Main responsible for the creation of the ontology."
@@ -510,6 +537,7 @@ hasCreator:
 
 #Contributor
 hasContributor:
+  syncedFromCanonical: true
   display: "agents" 
   label: "Contributor"
   helpText: "Contributors to the creation of the ontology."
@@ -545,6 +573,7 @@ translator:
   
 #Publisher
 publisher:
+  syncedFromCanonical: true
   display: "agents" 
   label: "Publisher"
   helpText: "An entity responsible for making the ontology available."
@@ -601,6 +630,7 @@ audience:
 
 #Repository
 repository:
+  syncedFromCanonical: true
   display: "community" 
   label: "Repository"
   helpText: "Ontology source code repository."
@@ -612,6 +642,7 @@ repository:
 
 #Bug database
 bugDatabase:
+  syncedFromCanonical: true
   display: "community" 
   label: "Bug database"
   helpText: "Bug tracker for a project."
@@ -623,6 +654,7 @@ bugDatabase:
   
 #Mailing list
 mailingList:
+  syncedFromCanonical: true
   display: "community" 
   label: "Mailing list"
   helpText: "Ontology support mailing list or email address."
@@ -633,6 +665,7 @@ mailingList:
 
 #To Do List
 toDoList:
+  syncedFromCanonical: true
   display: "community" 
   label: "To do list"
   helpText: "Describes future tasks planned by a resource curator."
@@ -691,6 +724,7 @@ designedForOntologyTask:
 
 #Subject
 hasDomain:
+  syncedFromCanonical: true
   display: "usage" 
   label: "Subject"
   helpText: "The topics of the ontology."
@@ -706,6 +740,7 @@ hasDomain:
     
 #Coverage
 coverage:
+  syncedFromCanonical: true
   display: "usage" 
   label: "Coverage"
   helpText: "The spatial or temporal topic of the ontology, the spatial applicability of the ontology, or the jurisdiction under which the ontology is relevant."
@@ -717,6 +752,7 @@ coverage:
   
 #Example of use
 example:
+  syncedFromCanonical: true
   display: "usage" 
   label: "Example of use"
   helpText: "A reference to a resource that provides an example of how this ontology can be used."
@@ -730,6 +766,7 @@ example:
 
 #Knowledge representation paradigm
 conformsToKnowledgeRepresentationParadigm:
+  syncedFromCanonical: true
   display: "methodology" 
   label: "Knowledge representation paradigm"
   helpText: "OMV: Information about the paradigm model used to create the ontology."
@@ -743,6 +780,7 @@ conformsToKnowledgeRepresentationParadigm:
     
 #Engineering methodology
 usedOntologyEngineeringMethodology:
+  syncedFromCanonical: true
   display: "methodology" 
   label: "Engineering methodology"
   helpText: "Information about the method model used to create the ontology."
@@ -756,6 +794,7 @@ usedOntologyEngineeringMethodology:
   
 #Created with
 usedOntologyEngineeringTool:
+  syncedFromCanonical: true
   display: "methodology" 
   label: "Created with"
   helpText: "Information about the tool used to create the ontology."
@@ -784,6 +823,7 @@ usedOntologyEngineeringTool:
 
 #Accrual method
 accrualMethod:
+  syncedFromCanonical: true
   display: "methodology" 
   label: "Accrual method"
   helpText: "The method by which items are added to the ontology."
@@ -795,6 +835,7 @@ accrualMethod:
 
 #Accrual periodicity
 accrualPeriodicity:
+  syncedFromCanonical: true
   display: "methodology" 
   label: "Accrual periodicity"
   helpText: "The frequency with which items are added to the ontology (as defined by CLD)."
@@ -824,6 +865,7 @@ accrualPeriodicity:
 
 #Accrual policy
 accrualPolicy:
+  syncedFromCanonical: true
   display: "methodology" 
   label: "Accrual policy"
   helpText: "The policy governing the addition of items to the ontology."
@@ -835,6 +877,7 @@ accrualPolicy:
   
 #Competency question
 competencyQuestion:
+  syncedFromCanonical: true
   display: "methodology" 
   label: "Competency question"
   helpText: "A set of questions made to build an ontology at the design time."
@@ -847,6 +890,7 @@ competencyQuestion:
 
 #Was generated by
 wasGeneratedBy:
+  syncedFromCanonical: true
   display: "methodology" 
   label: "Was generated by"
   helpText: "Generation is the completion of production of a new ontology by an activity."
@@ -858,6 +902,7 @@ wasGeneratedBy:
 
 #Was invalidated by
 wasInvalidatedBy:
+  syncedFromCanonical: true
   display: "methodology" 
   label: "Was invalidated by"
   helpText: "Invalidation is the start of the destruction, cessation, or expiry of an existing ontology by an activity."
@@ -871,6 +916,7 @@ wasInvalidatedBy:
 
 #Object preferred label property
 prefLabelProperty:
+  syncedFromCanonical: true
   display: "object description properties"
   label: "Object preferred label property"
   helpText: "Property used to specify objects preferred label."
@@ -889,6 +935,7 @@ prefLabelProperty:
 
 #Object synonym property
 synonymProperty:
+  syncedFromCanonical: true
   display: "object description properties"
   label: "Object synonym property"
   helpText: "Property used to specify objects synonyms."
@@ -909,6 +956,7 @@ synonymProperty:
 
 #Object definition property
 definitionProperty:
+  syncedFromCanonical: true
   display: "object description properties"
   label: "Object definition property"
   helpText: "Property used to specify objects definition."
@@ -927,6 +975,7 @@ definitionProperty:
   
 #Object author property
 authorProperty:
+  syncedFromCanonical: true
   display: "object description properties"
   label: "Object author property"
   helpText: "Property used to specify object author."
@@ -946,6 +995,7 @@ authorProperty:
 
 #Object obsolete property
 obsoleteProperty:
+  syncedFromCanonical: true
   display: "object description properties"
   label: "Object obsolete property"
   helpText: "Property used to specify obsolete objects."
@@ -960,6 +1010,7 @@ obsoleteProperty:
 
 #Object creation date property
 createdProperty:
+  syncedFromCanonical: true
   display: "object description properties"
   label: "Object creation date property"
   helpText: "Property used to specify the date of creation of a class or another object in the ontology."
@@ -981,6 +1032,7 @@ createdProperty:
 
 #Object modification date property
 modifiedProperty:
+  syncedFromCanonical: true
   display: "object description properties"
   label: "Object modification date property"
   helpText: "Property used to specify the date of modification of a class or another object in the ontology."
@@ -1001,6 +1053,7 @@ modifiedProperty:
   
 #Hierarchy property
 hierarchyProperty:
+  syncedFromCanonical: true
   display: "object description properties"
   label: "Hierarchy property"
   helpText: "A property that is used to specify the hierarchy."
@@ -1029,6 +1082,7 @@ pullLocation:
 
 #Is format of
 isFormatOf:
+  syncedFromCanonical: true
   display: "links" 
   label: "Is format of"
   helpText: "A related resource that is substantially the same as the described resource, but in another format."
@@ -1039,6 +1093,7 @@ isFormatOf:
 
 #Has format
 hasFormat:
+  syncedFromCanonical: true
   display: "links" 
   label: "Has format"
   helpText: "A related resource that is substantially the same as the pre-existing described resource, but in another format."
@@ -1068,6 +1123,7 @@ csvDump:
 
 #URI look endpoint
 uriLookupEndpoint:
+  syncedFromCanonical: true
   display: "links" 
   label: "URI Lookup Endpoint"
   helpText: "A protocol endpoint for simple URI lookups for the ontology."
@@ -1078,6 +1134,7 @@ uriLookupEndpoint:
 
 #Free-text search endpoint
 openSearchDescription:
+  syncedFromCanonical: true
   display: "links" 
   label: "Free-text search endpoint"
   helpText: "An open search description document for a free-text search service over an ontology."
@@ -1098,6 +1155,7 @@ ui:
 
 #Source
 source:
+  syncedFromCanonical: true
   display: "links" 
   label: "Source"
   helpText: "A related resource from which the described resource is derived."
@@ -1114,6 +1172,7 @@ source:
 
 #SPARQL endpoint
 endpoint:
+  syncedFromCanonical: true
   display: "links" 
   label: "SPARQL endpoint"
   helpText: "Relates an instance of sd:Service to a SPARQL endpoint that implements the SPARQL Protocol service for the service."
@@ -1125,6 +1184,7 @@ endpoint:
   
 #Indexed or Included in catalog or repository
 includedInDataCatalog:
+  syncedFromCanonical: true
   display: "links" 
   label: "Indexed or included in catalog or repository"
   helpText: "An ontology library or repository which contains this ontology (e.g., OBO Foundry, NCBO BioPortal, EBI-OLS, FAIRsharing, etc.)."
@@ -1259,6 +1319,7 @@ includedInDataCatalog:
 
 #Imports
 useImports:
+  syncedFromCanonical: true
   display: "relations"
   label: "Imports"
   helpText: "References another ontology metadata instance that describes an ontology containing definitions, whose meaning is considered to be part of the meaning of the ontology described by this ontology metadata instance."
@@ -1289,6 +1350,7 @@ hasPriorVersion:
 
 #Has part (has views)
 hasPart:
+  syncedFromCanonical: true
   display: "relations"
   label: "Has part (has views)"
   helpText: "A related resource that is included either physically or logically in the described resource."
@@ -1301,6 +1363,7 @@ hasPart:
 
 #Specializes
 explanationEvolution:
+  syncedFromCanonical: true
   display: "relations"
   label: "Specializes"
   helpText: "Evolution which involves only at the syntactic level."
@@ -1314,6 +1377,7 @@ explanationEvolution:
   
 #Generalizes
 generalizes:
+  syncedFromCanonical: true
   display: "relations"
   label: "Generalizes"
   helpText: "Indicates that the subject vocabulary generalizes by some superclasses or super properties the object vocabulary."
@@ -1326,6 +1390,7 @@ generalizes:
 
 #Used by
 usedBy:
+  syncedFromCanonical: true
   display: "relations"
   label: "Used by"
   helpText: "Indicates that the subject vocabulary is used by the object vocabulary."
@@ -1340,6 +1405,7 @@ usedBy:
 #Relation
 #Generaly related to
 ontologyRelatedTo:
+  syncedFromCanonical: true
   display: "relations"
   label: "Generally related to or relies on"
   helpText: "An ontology is related to another or relies/uses another one."
@@ -1354,6 +1420,7 @@ ontologyRelatedTo:
 
 #Similar to
 similarTo:
+  syncedFromCanonical: true
   display: "relations"
   label: "Similar to"
   helpText: "Represents the meaning of 'how an ontology overlap/cover parts of the same area of interest of another ontology."
@@ -1366,6 +1433,7 @@ similarTo:
   
 #Comes from the same domain
 comesFromTheSameDomain:
+  syncedFromCanonical: true
   display: "relations"
   label: "Comes from the same domain"
   helpText: "If the two ontologies come from the same domain (without any other details)."
@@ -1377,6 +1445,7 @@ comesFromTheSameDomain:
   
 #Has equivalences with
 isAlignedTo:
+  syncedFromCanonical: true
   display: "relations"
   label: "Has equivalences with"
   helpText: "Links two ontologies if there exists an alignment which covers a substantial part of the vocabulary (i.e., a proportion greater than a threshold)."
@@ -1390,6 +1459,7 @@ isAlignedTo:
   
 #Backward Compatible
 isBackwardCompatibleWith:
+  syncedFromCanonical: true
   display: "relations"
   label: "Backward compatible"
   helpText: "The ontology metadata instance which describes an ontology that is a compatible prior version of the ontology described by this ontology metadata Instance."
@@ -1402,6 +1472,7 @@ isBackwardCompatibleWith:
   
 #Incompatible
 isIncompatibleWith:
+  syncedFromCanonical: true
   display: "relations"
   label: "Incompatible"
   helpText: "The described ontology is a later version of the ontology described by the metadata specified, but is not backward compatible with it. It can be used to explicitly state that ontology cannot upgrade to use the new version without checking whether changes are required."
@@ -1413,6 +1484,7 @@ isIncompatibleWith:
 
 #Disparate modelling with
 hasDisparateModelling:
+  syncedFromCanonical: true
   display: "relations"
   label: "Disparate modelling with"
   helpText: "Disagreements related to the conceptualization of the ontologies."
@@ -1424,6 +1496,7 @@ hasDisparateModelling:
 
 #Has disjunctions with 
 hasDisjunctionsWith:
+  syncedFromCanonical: true
   display: "relations"
   label: "Has disjunctions with"
   helpText: "Indicates that the subject vocabulary declares some disjunct classes with the object vocabulary."
@@ -1435,6 +1508,7 @@ hasDisjunctionsWith:
 
 #Translation
 workTranslation:
+  syncedFromCanonical: true
   display: "relations"
   label: "Translation"
   helpText: "A work that is a translation of the content of this work."
@@ -1447,6 +1521,7 @@ workTranslation:
   
 #Translation of
 translationOfWork:
+  syncedFromCanonical: true
   display: "relations"
   label: "Translation of"
   helpText: "The work that this work has been translated from."
@@ -1460,6 +1535,7 @@ translationOfWork:
 
 #Identifier pattern
 uriRegexPattern:
+  syncedFromCanonical: true
   display: "content"
   label: "Identifier pattern"
   helpText: "A regular expression that matches the URIs of a void:Dataset's entities."
@@ -1472,6 +1548,7 @@ uriRegexPattern:
 
 #Preferred Namespace URI
 preferredNamespaceUri:
+  syncedFromCanonical: true
   display: "content"
   label: "Preferred namespace URI"
   helpText: "The preferred namespace URI to use when using terms from this vocabulary in an XML document."
@@ -1484,6 +1561,7 @@ preferredNamespaceUri:
 
 #Preferred Namespace Prefix
 preferredNamespacePrefix:
+  syncedFromCanonical: true
   display: "content"
   label: "Preferred namespace prefix"
   helpText: "The preferred namespace prefix to use when using terms from this ontology."
@@ -1496,6 +1574,7 @@ preferredNamespacePrefix:
 
 #Root of obsolete branch
 obsoleteParent:
+  syncedFromCanonical: true
   display: "content"
   label: "Root of obsolete branch"
   helpText: "Property used to specify the root of an obsolete branch in the ontology."
@@ -1506,6 +1585,7 @@ obsoleteParent:
 
 #Example of resource
 exampleIdentifier:
+  syncedFromCanonical: true
   display: "content"
   label: "Example of resource"
   helpText: "An example identifier used by one item in the ontology."
@@ -1517,6 +1597,7 @@ exampleIdentifier:
 
 #Key classes
 keyClasses:
+  syncedFromCanonical: true
   display: "content"
   label: "Key classes"
   helpText: "Representative classes in the ontology."
@@ -1529,6 +1610,7 @@ keyClasses:
 
 #Metadata vocabulary used
 metadataVoc:
+  syncedFromCanonical: true
   display: "content"
   label: "Metadata vocabulary used"
   helpText: "Indicates that the subject vocabulary uses the object vocabulary in metadata at vocabulary or element level."
@@ -1576,6 +1658,7 @@ metadataVoc:
 
 #Associated media
 associatedMedia:
+  syncedFromCanonical: true
   display: "media" 
   label: "The URL of a media associated to the ontology."
   helpText: "A media object that encodes this ontology. This property is a synonym for encoding."
@@ -1586,6 +1669,7 @@ associatedMedia:
 
 #Depiction
 depiction:
+  syncedFromCanonical: true
   display: "media" 
   label: "Depiction"
   helpText: "The URL of an image or depiction representing the ontology."
@@ -1598,6 +1682,7 @@ depiction:
   
 #Logo
 logo:
+  syncedFromCanonical: true
   display: "media" 
   label: "Logo"
   helpText: "The URL of the ontology logo."
@@ -1625,3 +1710,7 @@ logo:
 #Number of classes with more than 25 children => Metrics object (classesWithMoreThan25Children)
 #Number of classes with no definition => Metrics object (classesWithNoDefinition)
 
+
+# Synchronized from the canonical portal (#850). Marker only: no display, so the edit form does not change.
+classType:
+  syncedFromCanonical: true
