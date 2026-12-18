@@ -4,6 +4,7 @@ require 'active_support/core_ext/object/blank'
 
 class FederationIntegrationTest < FederationUnitTest
   def setup
+    @sync_setting = LinkedData.settings.enable_metadata_sync if defined?(LinkedData.settings)
     skip 'Set FEDERATION_INTEGRATION=1 for disposable local model services' unless ENV['FEDERATION_INTEGRATION'] == '1'
     unless self.class.class_variable_defined?(:@@federation_configured)
       LinkedData.config do |c|
@@ -25,6 +26,7 @@ class FederationIntegrationTest < FederationUnitTest
       LinkedData::Models::Users::Role.init_enum
       self.class.class_variable_set(:@@federation_configured, true)
     end
+    LinkedData.settings.enable_metadata_sync = true
     @created = []
     source = LinkedData::Services::Federation::SourceResolver.resolve(
       pull_location: 'https://canonical.example.org/ontologies/A/download',
@@ -41,6 +43,8 @@ class FederationIntegrationTest < FederationUnitTest
     (@created || []).reverse_each do |record|
       LinkedData::Models::Base.instance_method(:delete).bind(record).call if record.persistent?
     end
+  ensure
+    LinkedData.settings.enable_metadata_sync = @sync_setting if defined?(@sync_setting)
   end
 
   def actor

@@ -55,6 +55,7 @@ module LinkedData
         end
 
         def preview(submission:, actor:)
+          raise Failure.new(:sync_disabled) unless Federation.enabled?
           target = fresh(submission)
           target.send(:write_permission_check, user: actor)
           raise Failure.new(:sync_in_progress) if reservation.state.owner
@@ -74,6 +75,7 @@ module LinkedData
         end
 
         def confirm(submission:, actor:, review_token:)
+          return disabled unless Federation.enabled?
           @actor, @attempt = actor, nil
           target = fresh(submission)
           target.send(:write_permission_check, user: actor)
@@ -99,6 +101,7 @@ module LinkedData
         end
 
         def call(submission:, actor:, correspondence: nil)
+          return disabled unless Federation.enabled?
           @actor, @attempt = actor, nil
           target = fresh(submission)
           target.send(:write_permission_check, user: actor)
@@ -204,6 +207,11 @@ module LinkedData
         end
 
         private
+
+        # Reads nothing, so a disabled sync cannot reach the store or record an error.
+        def disabled
+          Result.new(state: :warning, error_code: :sync_disabled, managed_fields: [], changed_fields: [], cleared_fields: {})
+        end
 
         def fresh(record)
           FieldPolicy.with_all_languages do

@@ -30,6 +30,14 @@ class TestFederationEditPolicy < FederationIntegrationTest
       {'uri' => 'https://example.org/original'}, context: @context))
   end
 
+  def test_disabled_sync_leaves_canonical_fields_editable_but_provenance_protected
+    LinkedData.settings.enable_metadata_sync = false
+    assert_equal({'description' => 'Local edit'}, Federation::EditPolicy.filter(@record, {'description' => 'Local edit'}, context: @context))
+    assert_raises(Federation::EditPolicy::Rejected) do
+      Federation::EditPolicy.filter(@record, {'metadataSyncApprovedSource' => 'https://forged.example.org'}, context: @context)
+    end
+  end
+
   def test_provenance_is_never_caller_writable_even_on_local_submissions
     local = Struct.new(:source) { def managed?; false; end }.new(@source)
     assert_raises(Federation::EditPolicy::Rejected) do

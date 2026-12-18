@@ -48,6 +48,8 @@ module LinkedData
     @settings.logo                          ||= ''
     @settings.fundedBy                      ||= {}
     @settings.federated_portals             ||= {}
+    # Canonical metadata sync (#850). Off: no sync, edit lock or extraction skip. Turn on in the API and cron alike.
+    @settings.enable_metadata_sync          ||= false
 
     @settings.ui_host                       ||= 'bioportal.bioontology.org'
     @settings.replace_url_prefix            ||= false

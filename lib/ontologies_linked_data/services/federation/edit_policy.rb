@@ -12,7 +12,7 @@ module LinkedData
 
         def self.filter(record, params, context:, proposed_context: nil)
           raise Rejected if params.keys.any? { |key| MetadataSync::PROVENANCE_FIELDS.include?(key.to_sym) }
-          return params unless context.managed? || proposed_context&.managed?
+          return params unless Federation.enabled? && (context.managed? || proposed_context&.managed?)
           mapper = ModelMapper.new(source: context.source)
           params.reject do |field, value|
             next false unless FieldPolicy.managed?(field)

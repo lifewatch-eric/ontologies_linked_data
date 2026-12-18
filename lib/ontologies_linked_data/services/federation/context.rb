@@ -12,7 +12,7 @@ module LinkedData
           ambiguous_source_resource source_visibility_conflict source_redirect_refused source_unauthorized
           source_submission_missing source_unavailable source_response_too_large processing_queue_unavailable
           sync_in_progress sync_lock_lost source_changed local_metadata_changed persistence_recovery_required
-          reference_cleanup_required sync_unavailable sync_failed local_submission_missing source_not_canonical review_expired
+          reference_cleanup_required sync_unavailable sync_disabled sync_failed local_submission_missing source_not_canonical review_expired
         ].freeze
         attr_reader :source
 

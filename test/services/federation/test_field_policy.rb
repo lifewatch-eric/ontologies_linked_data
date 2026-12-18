@@ -20,6 +20,10 @@ class TestFederationFieldPolicy < FederationUnitTest
     assert_empty Policy::SYNC_FIELDS - attributes
   end
 
+  def test_sync_is_off_unless_configured
+    refute LinkedData::Services::Federation.enabled?
+  end
+
   def test_excludes_local_identity_and_file_fields
     %i[submissionId pullLocation hasOntologyLanguage hasPriorVersion uploadFilePath metrics].each do |field|
       refute Policy.managed?(field)
