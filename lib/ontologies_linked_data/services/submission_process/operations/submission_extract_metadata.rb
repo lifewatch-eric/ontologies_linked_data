@@ -8,8 +8,19 @@ module LinkedData
 
       private
 
+      # Synced submissions keep their canonical fields. If that cannot be checked, keep them too:
+      # a skipped extraction is redone by the next processing, an overwritten field only by the next sync.
+      def canonical_metadata?(logger)
+        return false unless Federation.enabled?
+
+        Federation::Context.new(@submission).managed?
+      rescue StandardError => e
+        logger.error("Metadata sync status unavailable (#{e.class}); synced fields kept, not extracted from the file")
+        true
+      end
+
       def extract_metadata(logger, user_params, heavy_extraction: true)
-        @canonical_metadata = Federation::Context.new(@submission).managed?
+        @canonical_metadata = canonical_metadata?(logger)
         unless @canonical_metadata
           version_info = extract_version
           ontology_iri = extract_ontology_iri
