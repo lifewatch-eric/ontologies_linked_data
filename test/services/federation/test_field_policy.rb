@@ -14,6 +14,13 @@ class TestFederationFieldPolicy < FederationUnitTest
     assert_empty Policy::SYNC_FIELDS & Policy::LOCAL_FIELDS
   end
 
+  def test_model_reads_the_same_markers
+    require 'ontologies_linked_data'
+    model = LinkedData::Models::OntologySubmission
+    marked = model.attributes(:all).select { |field| model.attribute_settings(field)[:syncedFromCanonical] == true }
+    assert_equal Policy::SYNC_FIELDS.sort, marked.sort
+  end
+
   def test_selected_fields_exist_in_submission_model
     model = File.read(File.expand_path('../../../lib/ontologies_linked_data/models/ontology_submission.rb', __dir__))
     attributes = model.scan(/attribute\s+:(\w+)/).flatten.map(&:to_sym)

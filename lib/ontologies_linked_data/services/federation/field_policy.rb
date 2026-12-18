@@ -1,4 +1,5 @@
 require 'json'
+require 'yaml'
 
 module LinkedData
   module Services
@@ -8,24 +9,12 @@ module LinkedData
       end
 
       module FieldPolicy
-        # Reviewed issue #850 spreadsheet; submission identity and artifacts stay local.
-        SYNC_FIELDS = %i[
-          endpoint uriLookupEndpoint openSearchDescription repository mailingList toDoList
-          associatedMedia depiction logo contact publisher hasCreator
-          hasContributor prefLabelProperty definitionProperty synonymProperty authorProperty classType
-          hierarchyProperty obsoleteProperty obsoleteParent createdProperty modifiedProperty URI
-          versionIRI version status deprecated hasFormalityLevel hasOntologySyntax
-          naturalLanguage isOfType identifier description homepage documentation
-          notes keywords hiddenLabel alternative abstract publication
-          bugDatabase hasLicense useGuidelines morePermissions copyrightHolder released
-          valid hasDomain coverage example conformsToKnowledgeRepresentationParadigm usedOntologyEngineeringMethodology
-          usedOntologyEngineeringTool accrualMethod accrualPeriodicity accrualPolicy competencyQuestion wasGeneratedBy
-          wasInvalidatedBy isFormatOf hasFormat source includedInDataCatalog hasPart
-          ontologyRelatedTo similarTo comesFromTheSameDomain isAlignedTo isBackwardCompatibleWith isIncompatibleWith
-          hasDisparateModelling hasDisjunctionsWith generalizes useImports explanationEvolution usedBy
-          workTranslation translationOfWork uriRegexPattern preferredNamespaceUri preferredNamespacePrefix exampleIdentifier
-          keyClasses metadataVoc
-        ].freeze
+        # Fields marked syncedFromCanonical in the submission scheme (reviewed issue #850 spreadsheet);
+        # submission identity and artifacts stay local. No rescue: an unreadable scheme must not mean nothing is protected.
+        SCHEME = File.expand_path('../../../../config/schemes/ontology_submission.yml', __dir__)
+        SYNC_FIELDS = YAML.safe_load_file(SCHEME).filter_map do |field, settings|
+          field.to_sym if settings.is_a?(Hash) && settings['syncedFromCanonical'] == true
+        end.freeze
         LOCAL_FIELDS = %i[
           pullLocation submissionId submissionStatus uploadFilePath diffFilePath masterFileName
           ontology dataDump csvDump metrics missingImports creationDate
