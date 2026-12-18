@@ -79,11 +79,11 @@ module LinkedData
       attribute :modificationDate, namespace: :omv, type: :date_time
 
       # Local synchronization provenance, never copied from the canonical portal.
-      attribute :metadataSyncedAt, type: :date_time
-      attribute :metadataSyncSource, type: :uri
-      attribute :metadataSyncError
-      attribute :metadataSyncRevision
-      attribute :metadataSyncApprovedSource, type: :uri
+      attribute :metadataSyncedAt, type: :date_time, index: false
+      attribute :metadataSyncSource, type: :uri, index: false
+      attribute :metadataSyncError, index: false
+      attribute :metadataSyncRevision, index: false
+      attribute :metadataSyncApprovedSource, type: :uri, index: false
 
       # Person and organizations metadata
       attribute :contact, type: %i[contact list], enforce: [:existence]
@@ -236,6 +236,8 @@ module LinkedData
       enable_indexing(:ontology_metadata)
 
       def index_doc(_to_set = nil)
+        return super unless LinkedData::Services::Federation.enabled?
+
         to_hash.select { |field, _| self.class.indexable?(field) && !field.to_s.start_with?('metadataSync') }.to_h do |field, value|
           # Language maps must become text values, never Solr field/value pairs.
           value = value.values.flatten.join(' ') if value.is_a?(Hash)
