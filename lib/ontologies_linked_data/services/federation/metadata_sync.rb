@@ -186,7 +186,7 @@ module LinkedData
               local_origin: [@source.api_base, @source.ui_base], acronym: @source.acronym)
             raise Failure.new(:source_not_canonical) if upstream.managed?
             snapshot = Snapshot.prepare(response: response, previous: before,
-              mapper: ->(field, value) { mapper.call(field, value) }, correspondence: correspondence)
+              mapper: ->(field, value) { with_local_catalog(field, mapper.call(field, value)) }, correspondence: correspondence)
             raise Failure.new(snapshot.error_code) unless snapshot.success?
             if source_visibility == 'private' && (mapper.pending_records.any? || mapper.updates.any?)
               raise Failure.new(:source_visibility_conflict)
@@ -219,6 +219,12 @@ module LinkedData
               .include(LinkedData::Models::OntologySubmission.attributes).first ||
               raise(Failure.new(:local_submission_missing))
           end
+        end
+
+        # The ontology is available here too (#850, 23 Dec 2026). Added before the comparison, so repeat syncs see no change.
+        # Not in ModelMapper: EditPolicy maps submitted forms with it and would reject unchanged ones.
+        def with_local_catalog(field, value)
+          field == :includedInDataCatalog ? value | [RDF::URI.new(LinkedData.settings.rest_url_prefix.to_s)] : value
         end
 
         def source_matches?(pointer)
