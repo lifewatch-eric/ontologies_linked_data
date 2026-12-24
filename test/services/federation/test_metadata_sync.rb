@@ -32,6 +32,7 @@ class TestFederationMetadataSync < FederationIntegrationTest
       hasOntologyLanguage: LinkedData::Models::OntologyFormat.find('OWL').first,
       released: DateTime.iso8601('2024-01-01T00:00:00Z'), status: 'production',
       contact: [@contact], description: 'Local description',
+      includedInDataCatalog: [RDF::URI.new(LinkedData.settings.rest_url_prefix)],
       pullLocation: RDF::URI.new('https://canonical.example.org/ontologies/A/download'))
     @submission.save
     @created << @submission
@@ -397,6 +398,24 @@ class TestFederationMetadataSync < FederationIntegrationTest
     refute_match(/192\.168/, fresh.openSearchDescription.to_s)
     assert_includes expected, "ontologies=#{@ontology.acronym}"
     assert_nil fresh.uriLookupEndpoint
+  end
+
+  def test_local_catalog_stays_next_to_the_canonical_ones
+    canonical, local = 'https://canonical.example.org/', LinkedData.settings.rest_url_prefix
+    [[[canonical], [canonical, local]], [[canonical, local], [canonical, local]], [[], [local]], [nil, [local]]].each do |sent, stored|
+      @data['includedInDataCatalog'] = sent
+      result = sync
+      assert result.success?, result.error_code.to_s
+      assert_equal stored.sort, fresh.includedInDataCatalog.map(&:to_s).sort
+      assert_empty sync.changed_fields
+    end
+  end
+
+  def test_unchanged_form_is_accepted_before_the_local_catalog_is_added
+    @submission.includedInDataCatalog = [RDF::URI.new('https://canonical.example.org/')]
+    params = {'includedInDataCatalog' => ['https://canonical.example.org/']}
+    context = OpenStruct.new(managed?: true, source: @source)
+    assert_empty Federation::EditPolicy.filter(@submission, params, context: context)
   end
 
   def test_language_tagged_agent_names_are_accepted
