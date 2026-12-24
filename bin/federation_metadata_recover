@@ -15,6 +15,8 @@ begin
   raise ArgumentError unless options[:config] && options[:user] && ARGV.empty?
   require 'ontologies_linked_data'
   require File.expand_path(options[:config])
+  # Restored records hold every language; only the sync's own indexing accepts them, also after it was switched off.
+  LinkedData.settings.enable_metadata_sync = true
   actor = LinkedData::Models::User.find(options[:user]).first
   raise ArgumentError unless actor&.admin?
   federation = LinkedData::Services::Federation
